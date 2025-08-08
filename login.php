@@ -7,7 +7,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     
     $email = sanitize($_POST['email']);
     
-    $stmt = $conn->prepare("SELECT user_id, first_name, last_name, email, role FROM users WHERE email = ?");
+    // Check if user exists and determine their role
+    $stmt = $conn->prepare("
+        SELECT u.user_id, u.first_name, u.last_name, u.email,
+               CASE 
+                   WHEN c.user_id IS NOT NULL THEN 'customer'
+                   WHEN s.user_id IS NOT NULL THEN 'seller'
+                   ELSE NULL
+               END as role
+        FROM USERS u
+        LEFT JOIN CUSTOMER c ON u.user_id = c.user_id
+        LEFT JOIN SELLER s ON u.user_id = s.user_id
+        WHERE u.email = ?
+    ");
     $stmt->bind_param("s", $email);
     $stmt->execute();
     $result = $stmt->get_result();

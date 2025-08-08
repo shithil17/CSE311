@@ -6,10 +6,10 @@ if (!isLoggedIn() || !isCustomer()) {
     redirect('login.php');
 }
 
-$pid = isset($_GET['pid']) ? intval($_GET['pid']) : 0;
+$pid = isset($_GET['pid']) ? sanitize($_GET['pid']) : '';
 $quantity = isset($_GET['quantity']) ? intval($_GET['quantity']) : 1;
 
-if ($pid <= 0) {
+if (empty($pid)) {
     $_SESSION['error'] = "Invalid product.";
     redirect('products.php');
 }
@@ -17,8 +17,8 @@ if ($pid <= 0) {
 $conn = getDBConnection();
 
 // Check if product exists and has stock
-$product_check = $conn->prepare("SELECT pid, p_name, stock, price FROM products WHERE pid = ? AND stock > 0");
-$product_check->bind_param("i", $pid);
+$product_check = $conn->prepare("SELECT pid, p_name, stock, price FROM PRODUCT WHERE pid = ? AND stock > 0");
+$product_check->bind_param("s", $pid);
 $product_check->execute();
 $product_result = $product_check->get_result();
 

@@ -7,24 +7,47 @@ if (!isLoggedIn() || !isSeller()) {
 
 $page_title = 'Add Product - ECommerce Store';
 
+// Get seller's stores
+$conn = getDBConnection();
+$seller_id = $_SESSION['user_id'];
+$stores_query = $conn->prepare("SELECT store_id, store_name FROM STORE WHERE seller_id = ?");
+$stores_query->bind_param("s", $seller_id);
+$stores_query->execute();
+$stores_result = $stores_query->get_result();
+
+if ($stores_result->num_rows == 0) {
+    $_SESSION['error'] = "You need to create a store first before adding products.";
+    redirect('seller_dashboard.php');
+}
+
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $conn = getDBConnection();
-    
     $p_name = sanitize($_POST['p_name']);
     $description = sanitize($_POST['description']);
     $price = floatval($_POST['price']);
     $stock = intval($_POST['stock']);
     $tags = sanitize($_POST['tags']);
-    $seller_id = $_SESSION['user_id'];
+    $store_id = sanitize($_POST['store_id']);
     
-    $stmt = $conn->prepare("INSERT INTO products (p_name, description, price, stock, tags, seller_id) VALUES (?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("ssdisi", $p_name, $description, $price, $stock, $tags, $seller_id);
+    // Verify the store belongs to this seller
+    $verify_store = $conn->prepare("SELECT store_id FROM STORE WHERE store_id = ? AND seller_id = ?");
+    $verify_store->bind_param("ss", $store_id, $seller_id);
+    $verify_store->execute();
     
-    if ($stmt->execute()) {
-        $_SESSION['success'] = "Product added successfully!";
-        redirect('seller_dashboard.php');
+    if ($verify_store->get_result()->num_rows == 0) {
+        $_SESSION['error'] = "Invalid store selected.";
     } else {
-        $_SESSION['error'] = "Failed to add product. Please try again.";
+        // Generate unique product ID
+        $pid = uniqid('prod_', true);
+        
+        $stmt = $conn->prepare("INSERT INTO PRODUCT (pid, p_name, description, stock, price, tags, store_id) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("sssids", $pid, $p_name, $description, $stock, $price, $tags, $store_id);
+        
+        if ($stmt->execute()) {
+            $_SESSION['success'] = "Product added successfully!";
+            redirect('seller_dashboard.php');
+        } else {
+            $_SESSION['error'] = "Failed to add product. Please try again.";
+        }
     }
     
     $conn->close();
@@ -42,13 +65,25 @@ include 'header.php';
             <div class="card-body">
                 <form method="POST">
                     <div class="mb-3">
+                        <label for="store_id" class="form-label">Select Store</label>
+                        <select class="form-select" id="store_id" name="store_id" required>
+                            <option value="">Choose a store...</option>
+                            <?php while ($store = $stores_result->fetch_assoc()): ?>
+                                <option value="<?php echo $store['store_id']; ?>">
+                                    <?php echo htmlspecialchars($store['store_name']); ?>
+                                </option>
+                            <?php endwhile; ?>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
                         <label for="p_name" class="form-label">Product Name</label>
-                        <input type="text" class="form-control" id="p_name" name="p_name" required maxlength="50">
+                        <input type="text" class="form-control" id="p_name" name="p_name" required maxlength="100">
                     </div>
                     
                     <div class="mb-3">
                         <label for="description" class="form-label">Description</label>
-                        <textarea class="form-control" id="description" name="description" rows="4" maxlength="200"></textarea>
+                        <textarea class="form-control" id="description" name="description" rows="4"></textarea>
                     </div>
                     
                     <div class="row">
@@ -64,7 +99,7 @@ include 'header.php';
                     
                     <div class="mb-3">
                         <label for="tags" class="form-label">Tags (comma-separated)</label>
-                        <input type="text" class="form-control" id="tags" name="tags" placeholder="e.g., electronics, smartphone, mobile" maxlength="100">
+                        <input type="text" class="form-control" id="tags" name="tags" placeholder="e.g., electronics, smartphone, mobile" maxlength="255">
                         <div class="form-text">Add relevant tags to help customers find your product</div>
                     </div>
                     

@@ -13,9 +13,9 @@ $user_id = $_SESSION['user_id'];
 
 // Handle remove from wishlist
 if (isset($_GET['remove'])) {
-    $pid = intval($_GET['remove']);
-    $remove_stmt = $conn->prepare("DELETE FROM wishlist WHERE user_id = ? AND pid = ?");
-    $remove_stmt->bind_param("ii", $user_id, $pid);
+    $pid = sanitize($_GET['remove']);
+    $remove_stmt = $conn->prepare("DELETE FROM WISHLIST WHERE customer_id = ? AND product_id = ?");
+    $remove_stmt->bind_param("ss", $user_id, $pid);
     
     if ($remove_stmt->execute()) {
         $_SESSION['success'] = "Product removed from wishlist!";
@@ -26,18 +26,20 @@ if (isset($_GET['remove'])) {
 }
 
 // Get wishlist items
-$wishlist_query = "SELECT w.*, p.*, u.first_name, u.last_name,
+$wishlist_query = "SELECT w.*, p.*, s.store_name, u.first_name, u.last_name,
                    COALESCE(AVG(r.rating), 0) as avg_rating,
                    COUNT(r.rating) as review_count
-                   FROM wishlist w
-                   JOIN products p ON w.pid = p.pid
-                   JOIN users u ON p.seller_id = u.user_id
-                   LEFT JOIN reviews r ON p.pid = r.pid
-                   WHERE w.user_id = ?
-                   GROUP BY w.pid
-                   ORDER BY w.added_at DESC";
+                   FROM WISHLIST w
+                   JOIN PRODUCT p ON w.product_id = p.pid
+                   JOIN STORE s ON p.store_id = s.store_id
+                   JOIN SELLER sel ON s.seller_id = sel.user_id
+                   JOIN USERS u ON sel.user_id = u.user_id
+                   LEFT JOIN REVIEW r ON p.pid = r.product_id
+                   WHERE w.customer_id = ?
+                   GROUP BY w.product_id
+                   ORDER BY w.customer_id DESC";
 $wishlist_stmt = $conn->prepare($wishlist_query);
-$wishlist_stmt->bind_param("i", $user_id);
+$wishlist_stmt->bind_param("s", $user_id);
 $wishlist_stmt->execute();
 $wishlist_result = $wishlist_stmt->get_result();
 ?>
@@ -63,7 +65,8 @@ $wishlist_result = $wishlist_stmt->get_result();
                             </span>
                             <small class="text-muted">(<?php echo $item['review_count']; ?> reviews)</small>
                         </div>
-                        <p class="text-muted">Sold by: <?php echo htmlspecialchars($item['first_name'] . ' ' . $item['last_name']); ?></p>
+                        <p class="text-muted">Store: <?php echo htmlspecialchars($item['store_name']); ?></p>
+                        <p class="text-muted">Seller: <?php echo htmlspecialchars($item['first_name'] . ' ' . $item['last_name']); ?></p>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h4 class="text-primary">$<?php echo number_format($item['price'], 2); ?></h4>
                             <?php if ($item['stock'] > 0): ?>
@@ -85,9 +88,6 @@ $wishlist_result = $wishlist_stmt->get_result();
                            onclick="return confirm('Remove from wishlist?')">
                             <i class="bi bi-heart-fill"></i> Remove from Wishlist
                         </a>
-                        <small class="text-muted mt-2 d-block">
-                            Added on <?php echo date('M j, Y', strtotime($item['added_at'])); ?>
-                        </small>
                     </div>
                 </div>
             </div>

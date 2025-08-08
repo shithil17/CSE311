@@ -11,17 +11,18 @@ include 'header.php';
 $conn = getDBConnection();
 $user_id = $_SESSION['user_id'];
 
-// Get user's orders
+// Get user's orders with calculated total
 $orders_query = "SELECT o.*, 
-                 GROUP_CONCAT(CONCAT(p.p_name, ' (', oi.quantity, ')') SEPARATOR ', ') as items
-                 FROM orders o
-                 LEFT JOIN order_items oi ON o.order_id = oi.order_id
-                 LEFT JOIN products p ON oi.pid = p.pid
+                 GROUP_CONCAT(CONCAT(p.p_name, ' (', oi.quantity, ')') SEPARATOR ', ') as items,
+                 SUM(oi.quantity * oi.unit_price) as total_amount
+                 FROM `ORDER` o
+                 LEFT JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
+                 LEFT JOIN PRODUCT p ON oi.pid = p.pid
                  WHERE o.cust_id = ?
                  GROUP BY o.order_id
                  ORDER BY o.created_at DESC";
 $orders_stmt = $conn->prepare($orders_query);
-$orders_stmt->bind_param("i", $user_id);
+$orders_stmt->bind_param("s", $user_id);
 $orders_stmt->execute();
 $orders_result = $orders_stmt->get_result();
 ?>

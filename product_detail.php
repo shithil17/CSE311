@@ -2,25 +2,27 @@
 require_once 'config.php';
 $page_title = 'Product Details - ECommerce Store';
 
-$pid = isset($_GET['pid']) ? intval($_GET['pid']) : 0;
+$pid = isset($_GET['pid']) ? sanitize($_GET['pid']) : '';
 
-if ($pid <= 0) {
+if (empty($pid)) {
     redirect('products.php');
 }
 
 $conn = getDBConnection();
 
 // Get product details
-$product_query = "SELECT p.*, u.first_name, u.last_name, u.email,
+$product_query = "SELECT p.*, s.store_name, u.first_name, u.last_name, u.email,
                   COALESCE(AVG(r.rating), 0) as avg_rating,
                   COUNT(r.rating) as review_count
-                  FROM products p
-                  JOIN users u ON p.seller_id = u.user_id
-                  LEFT JOIN reviews r ON p.pid = r.pid
+                  FROM PRODUCT p
+                  JOIN STORE s ON p.store_id = s.store_id
+                  JOIN SELLER sel ON s.seller_id = sel.user_id
+                  JOIN USERS u ON sel.user_id = u.user_id
+                  LEFT JOIN REVIEW r ON p.pid = r.product_id
                   WHERE p.pid = ?
                   GROUP BY p.pid";
 $product_stmt = $conn->prepare($product_query);
-$product_stmt->bind_param("i", $pid);
+$product_stmt->bind_param("s", $pid);
 $product_stmt->execute();
 $product_result = $product_stmt->get_result();
 
@@ -33,20 +35,20 @@ $product = $product_result->fetch_assoc();
 
 // Get reviews
 $reviews_query = "SELECT r.*, u.first_name, u.last_name 
-                  FROM reviews r
-                  JOIN users u ON r.user_id = u.user_id
-                  WHERE r.pid = ?
-                  ORDER BY r.review_date DESC";
+                  FROM REVIEW r
+                  JOIN USERS u ON r.customer_id = u.user_id
+                  WHERE r.product_id = ?
+                  ORDER BY r.customer_id DESC";
 $reviews_stmt = $conn->prepare($reviews_query);
-$reviews_stmt->bind_param("i", $pid);
+$reviews_stmt->bind_param("s", $pid);
 $reviews_stmt->execute();
 $reviews_result = $reviews_stmt->get_result();
 
 // Check if user already reviewed
 $user_reviewed = false;
 if (isLoggedIn()) {
-    $user_review_check = $conn->prepare("SELECT * FROM reviews WHERE user_id = ? AND pid = ?");
-    $user_review_check->bind_param("ii", $_SESSION['user_id'], $pid);
+    $user_review_check = $conn->prepare("SELECT * FROM REVIEW WHERE customer_id = ? AND product_id = ?");
+    $user_review_check->bind_param("ss", $_SESSION['user_id'], $pid);
     $user_review_check->execute();
     $user_reviewed = $user_review_check->get_result()->num_rows > 0;
 }
@@ -100,8 +102,8 @@ include 'header.php';
                         <?php endif; ?>
                         
                         <div class="mb-3">
-                            <strong>Sold by:</strong> 
-                            <?php echo htmlspecialchars($product['first_name'] . ' ' . $product['last_name']); ?>
+                            <strong>Store:</strong> <?php echo htmlspecialchars($product['store_name']); ?><br>
+                            <strong>Seller:</strong> <?php echo htmlspecialchars($product['first_name'] . ' ' . $product['last_name']); ?>
                         </div>
                         
                         <?php if (isCustomer() && $product['stock'] > 0): ?>
@@ -175,10 +177,10 @@ include 'header.php';
                                         ?>
                                     </div>
                                 </div>
-                                <small class="text-muted"><?php echo date('M j, Y', strtotime($review['review_date'])); ?></small>
+                                <small class="text-muted"><?php echo date('M j, Y'); ?></small>
                             </div>
-                            <?php if ($review['review_text']): ?>
-                                <p class="mt-2 mb-0"><?php echo htmlspecialchars($review['review_text']); ?></p>
+                            <?php if ($review['comment']): ?>
+                                <p class="mt-2 mb-0"><?php echo htmlspecialchars($review['comment']); ?></p>
                             <?php endif; ?>
                         </div>
                     <?php endwhile; ?>

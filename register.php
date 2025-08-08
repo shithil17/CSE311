@@ -12,25 +12,44 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $country = sanitize($_POST['country']);
     $city = sanitize($_POST['city']);
     $postal_code = sanitize($_POST['postal_code']);
-    $address_id = sanitize($_POST['address_id']);
     $role = sanitize($_POST['role']);
     
     // Check if email already exists
-    $check_email = $conn->prepare("SELECT user_id FROM users WHERE email = ?");
+    $check_email = $conn->prepare("SELECT user_id FROM USERS WHERE email = ?");
     $check_email->bind_param("s", $email);
     $check_email->execute();
     
     if ($check_email->get_result()->num_rows > 0) {
         $_SESSION['error'] = "Email already exists!";
     } else {
-        // Insert new user
-        $stmt = $conn->prepare("INSERT INTO users (first_name, last_name, email, phone, country, city, postal_code, address_id, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->bind_param("sssssssss", $first_name, $last_name, $email, $phone, $country, $city, $postal_code, $address_id, $role);
+        // Generate unique user_id
+        $user_id = uniqid('user_', true);
         
-        if ($stmt->execute()) {
+        // Start transaction
+        $conn->begin_transaction();
+        
+        try {
+            // Insert into USERS table
+            $stmt = $conn->prepare("INSERT INTO USERS (user_id, first_name, last_name, email, phone, country, city, postal_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param("ssssssss", $user_id, $first_name, $last_name, $email, $phone, $country, $city, $postal_code);
+            $stmt->execute();
+            
+            // Insert into appropriate role table
+            if ($role === 'customer') {
+                $stmt = $conn->prepare("INSERT INTO CUSTOMER (user_id, points) VALUES (?, 0)");
+                $stmt->bind_param("s", $user_id);
+            } else if ($role === 'seller') {
+                $company_name = sanitize($_POST['company_name']);
+                $stmt = $conn->prepare("INSERT INTO SELLER (user_id, company_name) VALUES (?, ?)");
+                $stmt->bind_param("ss", $user_id, $company_name);
+            }
+            $stmt->execute();
+            
+            $conn->commit();
             $_SESSION['success'] = "Registration successful! You can now login.";
             redirect('login.php');
-        } else {
+        } catch (Exception $e) {
+            $conn->rollback();
             $_SESSION['error'] = "Registration failed. Please try again.";
         }
     }
@@ -81,24 +100,23 @@ include 'header.php';
                         </div>
                     </div>
                     
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="postal_code" class="form-label">Postal Code</label>
-                            <input type="text" class="form-control" id="postal_code" name="postal_code">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="address_id" class="form-label">Address</label>
-                            <input type="text" class="form-control" id="address_id" name="address_id">
-                        </div>
+                    <div class="mb-3">
+                        <label for="postal_code" class="form-label">Postal Code</label>
+                        <input type="text" class="form-control" id="postal_code" name="postal_code">
                     </div>
                     
                     <div class="mb-3">
                         <label for="role" class="form-label">I want to register as:</label>
-                        <select class="form-select" id="role" name="role" required>
+                        <select class="form-select" id="role" name="role" required onchange="toggleCompanyField()">
                             <option value="">Choose...</option>
                             <option value="customer">Customer (Buy products)</option>
                             <option value="seller">Seller (Sell products)</option>
                         </select>
+                    </div>
+                    
+                    <div class="mb-3" id="company_field" style="display: none;">
+                        <label for="company_name" class="form-label">Company Name</label>
+                        <input type="text" class="form-control" id="company_name" name="company_name">
                     </div>
                     
                     <div class="d-grid">
@@ -113,5 +131,21 @@ include 'header.php';
         </div>
     </div>
 </div>
+
+<script>
+function toggleCompanyField() {
+    const role = document.getElementById('role').value;
+    const companyField = document.getElementById('company_field');
+    const companyInput = document.getElementById('company_name');
+    
+    if (role === 'seller') {
+        companyField.style.display = 'block';
+        companyInput.required = true;
+    } else {
+        companyField.style.display = 'none';
+        companyInput.required = false;
+    }
+}
+</script>
 
 <?php include 'footer.php'; ?>

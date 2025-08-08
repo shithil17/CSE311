@@ -6,14 +6,16 @@ include 'header.php';
 $conn = getDBConnection();
 
 // Get featured products (latest 6 products)
-$featured_query = "SELECT p.*, u.first_name, u.last_name, 
+$featured_query = "SELECT p.*, s.store_name, u.first_name, u.last_name, 
                    COALESCE(AVG(r.rating), 0) as avg_rating,
                    COUNT(r.rating) as review_count
-                   FROM products p 
-                   JOIN users u ON p.seller_id = u.user_id 
-                   LEFT JOIN reviews r ON p.pid = r.pid
+                   FROM PRODUCT p 
+                   JOIN STORE s ON p.store_id = s.store_id
+                   JOIN SELLER sel ON s.seller_id = sel.user_id
+                   JOIN USERS u ON sel.user_id = u.user_id
+                   LEFT JOIN REVIEW r ON p.pid = r.product_id
                    GROUP BY p.pid
-                   ORDER BY p.created_at DESC 
+                   ORDER BY p.pid DESC 
                    LIMIT 6";
 $featured_result = $conn->query($featured_query);
 ?>
@@ -47,7 +49,8 @@ $featured_result = $conn->query($featured_query);
                                 </span>
                                 <small class="text-muted">(<?php echo $product['review_count']; ?> reviews)</small>
                             </div>
-                            <p class="text-muted">Sold by: <?php echo htmlspecialchars($product['first_name'] . ' ' . $product['last_name']); ?></p>
+                            <p class="text-muted">Store: <?php echo htmlspecialchars($product['store_name']); ?></p>
+                            <p class="text-muted">Seller: <?php echo htmlspecialchars($product['first_name'] . ' ' . $product['last_name']); ?></p>
                             <div class="d-flex justify-content-between align-items-center">
                                 <h4 class="text-primary">$<?php echo number_format($product['price'], 2); ?></h4>
                                 <div>

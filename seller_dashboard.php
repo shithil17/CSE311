@@ -11,45 +11,65 @@ include 'header.php';
 $conn = getDBConnection();
 $seller_id = $_SESSION['user_id'];
 
-// Get seller statistics
+// Get seller's stores first
+$stores_query = "SELECT store_id, store_name FROM STORE WHERE seller_id = ?";
+$stores_stmt = $conn->prepare($stores_query);
+$stores_stmt->bind_param("s", $seller_id);
+$stores_stmt->execute();
+$stores_result = $stores_stmt->get_result();
+
+if ($stores_result->num_rows == 0) {
+    echo '<div class="alert alert-warning">
+        <h5>No Store Found</h5>
+        <p>You need to create a store first before managing products.</p>
+        <a href="create_store.php" class="btn btn-primary">Create Store</a>
+    </div>';
+    include 'footer.php';
+    exit;
+}
+
+// Get seller statistics (across all stores)
 $stats_query = "SELECT 
     COUNT(p.pid) as total_products,
     SUM(p.stock) as total_stock,
     COUNT(CASE WHEN p.stock = 0 THEN 1 END) as out_of_stock,
     COALESCE(SUM(oi.quantity * oi.unit_price), 0) as total_sales
-    FROM products p
-    LEFT JOIN order_items oi ON p.pid = oi.pid
-    WHERE p.seller_id = ?";
+    FROM PRODUCT p
+    JOIN STORE s ON p.store_id = s.store_id
+    LEFT JOIN ORDER_ITEM oi ON p.pid = oi.pid
+    WHERE s.seller_id = ?";
 $stats_stmt = $conn->prepare($stats_query);
-$stats_stmt->bind_param("i", $seller_id);
+$stats_stmt->bind_param("s", $seller_id);
 $stats_stmt->execute();
 $stats = $stats_stmt->get_result()->fetch_assoc();
 
 // Get recent orders
-$orders_query = "SELECT o.order_id, o.status, o.total_amount, o.created_at, 
-                 u.first_name, u.last_name, oi.quantity, p.p_name
-                 FROM orders o
-                 JOIN order_items oi ON o.order_id = oi.order_id
-                 JOIN products p ON oi.pid = p.pid
-                 JOIN users u ON o.cust_id = u.user_id
-                 WHERE p.seller_id = ?
+$orders_query = "SELECT o.order_id, o.status, o.created_at, 
+                 u.first_name, u.last_name, oi.quantity, p.p_name, oi.unit_price
+                 FROM `ORDER` o
+                 JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
+                 JOIN PRODUCT p ON oi.pid = p.pid
+                 JOIN STORE s ON p.store_id = s.store_id
+                 JOIN USERS u ON o.cust_id = u.user_id
+                 WHERE s.seller_id = ?
                  ORDER BY o.created_at DESC
                  LIMIT 10";
 $orders_stmt = $conn->prepare($orders_query);
-$orders_stmt->bind_param("i", $seller_id);
+$orders_stmt->bind_param("s", $seller_id);
 $orders_stmt->execute();
 $orders_result = $orders_stmt->get_result();
 
-// Get seller's products
-$products_query = "SELECT p.*, COALESCE(AVG(r.rating), 0) as avg_rating,
+// Get seller's products (across all stores)
+$products_query = "SELECT p.*, s.store_name, COALESCE(AVG(r.rating), 0) as avg_rating,
                    COUNT(r.rating) as review_count
-                   FROM products p
-                   LEFT JOIN reviews r ON p.pid = r.pid
-                   WHERE p.seller_id = ?
+                   FROM PRODUCT p
+                   JOIN STORE s ON p.store_id = s.store_id
+                   LEFT JOIN REVIEW r ON p.pid = r.product_id
+                   WHERE s.seller_id = ?
                    GROUP BY p.pid
-                   ORDER BY p.created_at DESC";
+                   ORDER BY p.pid DESC";
 $products_stmt = $conn->prepare($products_query);
-$products_stmt->bind_param("i", $seller_id);
+$products_stmt->bind_param("s", $seller_id);
 $products_stmt->execute();
 $products_result = $products_stmt->get_result();
 ?>
@@ -142,6 +162,7 @@ $products_result = $products_stmt->get_result();
                             <thead>
                                 <tr>
                                     <th>Product</th>
+                                    <th>Store</th>
                                     <th>Price</th>
                                     <th>Stock</th>
                                     <th>Rating</th>
@@ -154,6 +175,9 @@ $products_result = $products_stmt->get_result();
                                         <td>
                                             <strong><?php echo htmlspecialchars($product['p_name']); ?></strong><br>
                                             <small class="text-muted"><?php echo htmlspecialchars(substr($product['description'], 0, 50)) . '...'; ?></small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary"><?php echo htmlspecialchars($product['store_name']); ?></span>
                                         </td>
                                         <td>$<?php echo number_format($product['price'], 2); ?></td>
                                         <td>
@@ -214,6 +238,7 @@ $products_result = $products_stmt->get_result();
                             <small class="text-muted">
                                 <?php echo htmlspecialchars($order['first_name'] . ' ' . $order['last_name']); ?><br>
                                 <?php echo htmlspecialchars($order['p_name']); ?> (Qty: <?php echo $order['quantity']; ?>)<br>
+                                $<?php echo number_format($order['unit_price'] * $order['quantity'], 2); ?><br>
                                 <?php echo date('M j, Y', strtotime($order['created_at'])); ?>
                             </small>
                         </div>

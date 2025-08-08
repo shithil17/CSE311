@@ -1,0 +1,103 @@
+ERD SUMMARY
+===========
+
+ENTITIES & ATTRIBUTES
+---------------------
+
+1. USERS
+   - user_id (PK)
+   - first_name
+   - last_name
+   - email
+   - phone
+   - country
+   - city
+   - postal_code
+
+2. CUSTOMER (inherits from USERS)
+   - user_id (PK, FK to USERS)
+   - points  
+     (Per 10 currency spent = 1 point.  
+      500 points = 100 tk discount  
+      1000 points = 500 tk discount  
+      5000 points = 3000 tk discount)
+
+3. SELLER (inherits from USERS)
+   - user_id (PK, FK to USERS)
+   - company_name
+
+4. ORDER
+   - order_id (PK)
+   - cust_id (FK to CUSTOMER)
+   - status (incart, processing, shipped, delivered)
+   - total_amount (derived)
+   - last_updated
+   - created_at
+
+5. ORDER_ITEM
+   - order_id (FK to ORDER)
+   - pid (FK to PRODUCT)
+   - quantity
+   - unit_price
+   - subtotal (derived)
+   - PRIMARY KEY (order_id, pid)
+
+6. PRODUCT
+   - pid (PK)
+   - p_name
+   - description
+   - stock
+   - price
+   - tags
+   - store_id (FK to STORE)
+   - avg_rating (derived)
+
+7. STORE
+   - store_id (PK)
+   - seller_id (FK to SELLER)
+   - store_name
+
+8. WAREHOUSES
+   - warehouse_id (PK)
+   - phone
+   - country
+   - city
+   - postal_code
+
+9. STORE_WAREHOUSE (junction table)
+   - store_id (FK to STORE)
+   - warehouse_id (FK to WAREHOUSES)
+   - PRIMARY KEY (store_id, warehouse_id)
+
+10. REVIEW
+    - customer_id (FK to CUSTOMER)
+    - product_id (FK to PRODUCT)
+    - rating
+    - comment
+    - PRIMARY KEY (customer_id, product_id)
+
+11. WISHLIST
+    - customer_id (FK to CUSTOMER)
+    - product_id (FK to PRODUCT)
+    - PRIMARY KEY (customer_id, product_id)
+
+
+RELATIONSHIPS
+-------------
+
+1. Customer wishes for Product — M:N (via WISHLIST)
+2. Customer reviews Product — M:N (via REVIEW, one review per customer per product)
+3. Customer places Order — 1:M
+4. Order contains Order_Item — 1:M
+5. Order_Item contains Product — M:1
+6. Customer - Product - Store — ternary relationship (via PURCHASE)
+7. Seller owns Store — 1:M
+8. Store sells Product — 1:M
+9. Store has Warehouses — M:N (via STORE_WAREHOUSE)
+
+DERIVED ATTRIBUTES
+------------------
+- ORDER.total_amount = SUM of ORDER_ITEM.subtotal
+- ORDER_ITEM.subtotal = quantity × unit_price
+- PRODUCT.avg_rating = AVG(REVIEW.rating)
+

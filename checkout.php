@@ -26,17 +26,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $conn->begin_transaction();
     
     try {
+        // Generate unique order ID
+        $order_id = uniqid('order_', true);
+        
         // Create order
-        $order_stmt = $conn->prepare("INSERT INTO orders (cust_id, total_amount) VALUES (?, ?)");
-        $order_stmt->bind_param("id", $user_id, $total);
+        $order_stmt = $conn->prepare("INSERT INTO `ORDER` (order_id, cust_id, status) VALUES (?, ?, 'processing')");
+        $order_stmt->bind_param("ss", $order_id, $user_id);
         $order_stmt->execute();
-        $order_id = $conn->insert_id;
         
         // Add order items and update stock
         foreach ($_SESSION['cart'] as $pid => $item) {
             // Check stock availability
-            $stock_check = $conn->prepare("SELECT stock FROM products WHERE pid = ?");
-            $stock_check->bind_param("i", $pid);
+            $stock_check = $conn->prepare("SELECT stock FROM PRODUCT WHERE pid = ?");
+            $stock_check->bind_param("s", $pid);
             $stock_check->execute();
             $stock_result = $stock_check->get_result();
             
@@ -50,14 +52,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
             
             // Add order item
-            $item_stmt = $conn->prepare("INSERT INTO order_items (order_id, pid, quantity, unit_price) VALUES (?, ?, ?, ?)");
-            $item_stmt->bind_param("iiid", $order_id, $pid, $item['quantity'], $item['price']);
+            $item_stmt = $conn->prepare("INSERT INTO ORDER_ITEM (order_id, pid, quantity, unit_price) VALUES (?, ?, ?, ?)");
+            $item_stmt->bind_param("ssid", $order_id, $pid, $item['quantity'], $item['price']);
             $item_stmt->execute();
             
             // Update stock
             $new_stock = $stock_data['stock'] - $item['quantity'];
-            $update_stock = $conn->prepare("UPDATE products SET stock = ? WHERE pid = ?");
-            $update_stock->bind_param("ii", $new_stock, $pid);
+            $update_stock = $conn->prepare("UPDATE PRODUCT SET stock = ? WHERE pid = ?");
+            $update_stock->bind_param("is", $new_stock, $pid);
             $update_stock->execute();
         }
         
@@ -143,7 +145,7 @@ foreach ($_SESSION['cart'] as $item) {
                     <div class="alert alert-info">
                         <small>
                             <i class="bi bi-info-circle"></i>
-                            This is a demo checkout. Your order will be placed with pending status.
+                            This is a demo checkout. Your order will be placed with processing status.
                         </small>
                     </div>
                     
