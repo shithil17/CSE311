@@ -52,7 +52,7 @@ $recent_orders_query = "
         o.created_at,
         u.first_name, 
         u.last_name,
-        SUM(oi.quantity * oi.unit_price) as order_total,
+        o.total_amount as order_total,
         COUNT(oi.pid) as item_count
     FROM `ORDER` o
     JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
