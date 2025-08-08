@@ -11,7 +11,8 @@ CREATE TABLE USERS (
     phone VARCHAR(20),
     country VARCHAR(50),
     city VARCHAR(50),
-    postal_code VARCHAR(20)
+    postal_code VARCHAR(20),
+    profile_picture VARCHAR(255)
 );
 
 CREATE TABLE CUSTOMER (
@@ -47,6 +48,7 @@ CREATE TABLE PRODUCT (
     price DECIMAL(10,2) NOT NULL,
     tags VARCHAR(255),
     store_id VARCHAR(50) NOT NULL,
+    product_image VARCHAR(255),
     FOREIGN KEY (store_id) REFERENCES STORE(store_id)
         ON DELETE CASCADE
         ON UPDATE CASCADE
@@ -56,6 +58,7 @@ CREATE TABLE `ORDER` (
     order_id VARCHAR(50) PRIMARY KEY,
     cust_id VARCHAR(50) NOT NULL,
     status ENUM('incart', 'processing', 'shipped', 'delivered') NOT NULL,
+    total_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     last_updated DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (cust_id) REFERENCES CUSTOMER(user_id)

@@ -1,20 +1,22 @@
 <?php
 session_start();
 
-// Database configuration
+// Database credentials
 define('DB_HOST', 'localhost');
 define('DB_PORT', 3306);
 define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_NAME', 'ecommerce');
 
-// Create database connection
+// Create database connection using PDO
 function getDBConnection() {
-    $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
-    if ($conn->connect_error) {
-        die("Connection failed: " . $conn->connect_error);
+    try {
+        $pdo = new PDO("mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        return $pdo;
+    } catch(PDOException $e) {
+        die("Connection failed: " . $e->getMessage());
     }
-    return $conn;
 }
 
 // Helper functions
@@ -23,11 +25,11 @@ function isLoggedIn() {
 }
 
 function isSeller() {
-    return isset($_SESSION['role']) && $_SESSION['role'] === 'seller';
+    return isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'seller';
 }
 
 function isCustomer() {
-    return isset($_SESSION['role']) && $_SESSION['role'] === 'customer';
+    return isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'customer';
 }
 
 function redirect($url) {
@@ -37,5 +39,54 @@ function redirect($url) {
 
 function sanitize($data) {
     return htmlspecialchars(strip_tags(trim($data)));
+}
+
+function generateId($prefix = '') {
+    return $prefix . time() . '_' . rand(1000, 9999);
+}
+
+function uploadFile($file, $folder) {
+    if (!isset($file) || $file['error'] !== UPLOAD_ERR_OK) {
+        return false;
+    }
+    
+    $uploadDir = __DIR__ . "/uploads/$folder/";
+    if (!file_exists($uploadDir)) {
+        mkdir($uploadDir, 0755, true);
+    }
+    
+    $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    $fileType = mime_content_type($file['tmp_name']); // More reliable than $_FILES type
+    
+    if (!in_array($fileType, $allowedTypes)) {
+        return false;
+    }
+    
+    $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+    $filename = generateId() . '.' . strtolower($extension);
+    $filepath = $uploadDir . $filename;
+    $relativePath = "uploads/$folder/" . $filename;
+    
+    if (move_uploaded_file($file['tmp_name'], $filepath)) {
+        return $relativePath; // Return relative path for database storage
+    }
+    
+    return false;
+}
+
+function formatPrice($price) {
+    return '৳' . number_format($price, 2);
+}
+
+function getCartCount($userId) {
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare("
+        SELECT COALESCE(SUM(quantity), 0) 
+        FROM ORDER_ITEM oi 
+        JOIN `ORDER` o ON oi.order_id = o.order_id 
+        WHERE o.cust_id = ? AND o.status = 'incart'
+    ");
+    $stmt->execute([$userId]);
+    return $stmt->fetchColumn();
 }
 ?>

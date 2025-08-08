@@ -1,63 +1,80 @@
 <?php
 require_once 'config.php';
 
-if (!isLoggedIn() || !isCustomer()) {
+if (!isCustomer()) {
     $_SESSION['error'] = "Please login as a customer to add items to cart.";
     redirect('login.php');
 }
 
-$pid = isset($_GET['pid']) ? sanitize($_GET['pid']) : '';
-$quantity = isset($_GET['quantity']) ? intval($_GET['quantity']) : 1;
+$pdo = getDBConnection();
+$customer_id = $_SESSION['user_id'];
 
-if (empty($pid)) {
-    $_SESSION['error'] = "Invalid product.";
-    redirect('products.php');
-}
-
-$conn = getDBConnection();
-
-// Check if product exists and has stock
-$product_check = $conn->prepare("SELECT pid, p_name, stock, price FROM PRODUCT WHERE pid = ? AND stock > 0");
-$product_check->bind_param("s", $pid);
-$product_check->execute();
-$product_result = $product_check->get_result();
-
-if ($product_result->num_rows == 0) {
-    $_SESSION['error'] = "Product not found or out of stock.";
-    redirect('products.php');
-}
-
-$product = $product_result->fetch_assoc();
-
-// Check if quantity is available
-if ($quantity > $product['stock']) {
-    $_SESSION['error'] = "Only " . $product['stock'] . " items available in stock.";
-    redirect('products.php');
-}
-
-// Initialize cart in session if not exists
-if (!isset($_SESSION['cart'])) {
-    $_SESSION['cart'] = [];
-}
-
-// Add to cart or update quantity
-if (isset($_SESSION['cart'][$pid])) {
-    $new_quantity = $_SESSION['cart'][$pid]['quantity'] + $quantity;
-    if ($new_quantity > $product['stock']) {
-        $_SESSION['error'] = "Cannot add more items. Only " . $product['stock'] . " available.";
-    } else {
-        $_SESSION['cart'][$pid]['quantity'] = $new_quantity;
-        $_SESSION['success'] = "Cart updated successfully!";
-    }
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $product_id = sanitize($_POST['product_id']);
+    $quantity = intval($_POST['quantity']) ?: 1;
+} elseif (isset($_GET['pid'])) {
+    $product_id = sanitize($_GET['pid']);
+    $quantity = 1;
 } else {
-    $_SESSION['cart'][$pid] = [
-        'product_name' => $product['p_name'],
-        'price' => $product['price'],
-        'quantity' => $quantity
-    ];
-    $_SESSION['success'] = "Product added to cart!";
+    redirect('products.php');
 }
-
-$conn->close();
-redirect('cart.php');
+    
+    // Check if product exists and has sufficient stock
+    $stmt = $pdo->prepare("SELECT pid, p_name, price, stock FROM PRODUCT WHERE pid = ?");
+    $stmt->execute([$product_id]);
+    $product = $stmt->fetch();
+    
+    if (!$product) {
+        $_SESSION['error'] = "Product not found.";
+        redirect('products.php');
+    }
+    
+    if ($product['stock'] < $quantity) {
+        $_SESSION['error'] = "Only " . $product['stock'] . " items available in stock.";
+        redirect($_SERVER['HTTP_REFERER'] ?: 'products.php');
+    }
+    
+    try {
+        // Get or create cart order
+        $stmt = $pdo->prepare("SELECT order_id FROM `ORDER` WHERE cust_id = ? AND status = 'incart'");
+        $stmt->execute([$customer_id]);
+        $order = $stmt->fetch();
+        
+        if (!$order) {
+            // Create new cart order
+            $order_id = generateId('order_');
+            $stmt = $pdo->prepare("INSERT INTO `ORDER` (order_id, cust_id, status) VALUES (?, ?, 'incart')");
+            $stmt->execute([$order_id, $customer_id]);
+        } else {
+            $order_id = $order['order_id'];
+        }
+        
+        // Check if item already in cart
+        $stmt = $pdo->prepare("SELECT quantity FROM ORDER_ITEM WHERE order_id = ? AND pid = ?");
+        $stmt->execute([$order_id, $product_id]);
+        $existing_item = $stmt->fetch();
+        
+        if ($existing_item) {
+            // Update quantity
+            $new_quantity = $existing_item['quantity'] + $quantity;
+            if ($new_quantity > $product['stock']) {
+                $_SESSION['error'] = "Cannot add more items. Only " . $product['stock'] . " available.";
+                redirect($_SERVER['HTTP_REFERER'] ?: 'products.php');
+            }
+            
+            $stmt = $pdo->prepare("UPDATE ORDER_ITEM SET quantity = ? WHERE order_id = ? AND pid = ?");
+            $stmt->execute([$new_quantity, $order_id, $product_id]);
+        } else {
+            // Add new item to cart
+            $stmt = $pdo->prepare("INSERT INTO ORDER_ITEM (order_id, pid, quantity, unit_price) VALUES (?, ?, ?, ?)");
+            $stmt->execute([$order_id, $product_id, $quantity, $product['price']]);
+        }
+        
+        $_SESSION['success'] = "Product added to cart successfully!";
+        
+    } catch (Exception $e) {
+        $_SESSION['error'] = "Failed to add product to cart: " . $e->getMessage();
+    }
+    
+    redirect($_SERVER['HTTP_REFERER'] ?: 'products.php');
 ?>

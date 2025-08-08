@@ -3,7 +3,7 @@ require_once 'config.php';
 $page_title = 'Products - ECommerce Store';
 include 'header.php';
 
-$conn = getDBConnection();
+$pdo = getDBConnection();
 
 // Search and filter
 $search = isset($_GET['search']) ? sanitize($_GET['search']) : '';
@@ -11,13 +11,11 @@ $sort = isset($_GET['sort']) ? sanitize($_GET['sort']) : 'latest';
 
 $where_clause = "WHERE p.stock > 0";
 $params = [];
-$types = "";
 
 if ($search) {
     $where_clause .= " AND (p.p_name LIKE ? OR p.description LIKE ? OR p.tags LIKE ?)";
     $search_param = "%$search%";
-    $params = array_merge($params, [$search_param, $search_param, $search_param]);
-    $types .= "sss";
+    $params = [$search_param, $search_param, $search_param];
 }
 
 // Sort options
@@ -46,15 +44,16 @@ $query = "SELECT p.*, s.store_name, u.first_name, u.last_name,
           JOIN USERS u ON sel.user_id = u.user_id
           LEFT JOIN REVIEW r ON p.pid = r.product_id
           $where_clause
-          GROUP BY p.pid
+          GROUP BY p.pid, p.p_name, p.description, p.stock, p.price, p.tags, p.store_id, p.product_image, s.store_name, u.first_name, u.last_name
           $order_by";
 
-$stmt = $conn->prepare($query);
+$stmt = $pdo->prepare($query);
 if ($params) {
-    $stmt->bind_param($types, ...$params);
+    $stmt->execute($params);
+} else {
+    $stmt->execute();
 }
-$stmt->execute();
-$result = $stmt->get_result();
+$products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <div class="row mb-4">
@@ -80,28 +79,24 @@ $result = $stmt->get_result();
 </div>
 
 <div class="row">
-    <?php if ($result && $result->num_rows > 0): ?>
-        <?php while ($product = $result->fetch_assoc()): ?>
+    <?php if ($products && count($products) > 0): ?>
+        <?php foreach ($products as $product): ?>
             <div class="col-md-4 mb-4">
                 <div class="card product-card h-100">
+                    <img src="<?php echo displayImage($product['product_image']); ?>" 
+                         class="card-img-top product-img" 
+                         alt="<?php echo htmlspecialchars($product['p_name']); ?>">
                     <div class="card-body">
                         <h5 class="card-title"><?php echo htmlspecialchars($product['p_name']); ?></h5>
-                        <p class="card-text"><?php echo htmlspecialchars(substr($product['description'], 0, 100)) . '...'; ?></p>
+                        <p class="card-text"><?php echo truncateText($product['description'], 100); ?></p>
                         <div class="mb-2">
-                            <span class="rating">
-                                <?php
-                                $rating = round($product['avg_rating']);
-                                for ($i = 1; $i <= 5; $i++) {
-                                    echo $i <= $rating ? '<i class="bi bi-star-fill"></i>' : '<i class="bi bi-star"></i>';
-                                }
-                                ?>
-                            </span>
+                            <?php echo renderStars($product['avg_rating']); ?>
                             <small class="text-muted">(<?php echo $product['review_count']; ?> reviews)</small>
                         </div>
                         <p class="text-muted">Store: <?php echo htmlspecialchars($product['store_name']); ?></p>
                         <p class="text-muted">Seller: <?php echo htmlspecialchars($product['first_name'] . ' ' . $product['last_name']); ?></p>
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h4 class="text-primary">$<?php echo number_format($product['price'], 2); ?></h4>
+                            <h4 class="text-primary"><?php echo formatPrice($product['price']); ?></h4>
                             <span class="badge bg-info">Stock: <?php echo $product['stock']; ?></span>
                         </div>
                         <div class="d-flex gap-2">
@@ -125,7 +120,7 @@ $result = $stmt->get_result();
                     </div>
                 </div>
             </div>
-        <?php endwhile; ?>
+        <?php endforeach; ?>
     <?php else: ?>
         <div class="col-12">
             <div class="alert alert-info text-center">
@@ -141,7 +136,4 @@ $result = $stmt->get_result();
     <?php endif; ?>
 </div>
 
-<?php
-$conn->close();
-include 'footer.php';
-?>
+<?php include 'footer.php'; ?>

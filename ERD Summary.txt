@@ -30,7 +30,7 @@ ENTITIES & ATTRIBUTES
    - order_id (PK)
    - cust_id (FK to CUSTOMER)
    - status (incart, processing, shipped, delivered)
-   - total_amount (derived)
+   - total_amount 
    - last_updated
    - created_at
 

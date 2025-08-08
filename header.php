@@ -1,3 +1,7 @@
+<?php 
+require_once 'config.php';
+require_once 'functions.php';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,6 +16,9 @@
         .product-card:hover { transform: translateY(-5px); }
         .rating { color: #ffc107; }
         .footer { background-color: #f8f9fa; margin-top: 50px; }
+        .product-img { height: 200px; object-fit: cover; width: 100%; }
+        .profile-img { width: 100px; height: 100px; object-fit: cover; border-radius: 50%; }
+        .store-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
     </style>
 </head>
 <body>
@@ -37,7 +44,11 @@
                         <?php if (isCustomer()): ?>
                             <li class="nav-item">
                                 <a class="nav-link" href="cart.php">
-                                    <i class="bi bi-cart"></i> Cart
+                                    <i class="bi bi-cart"></i> Cart 
+                                    <?php 
+                                    $cartCount = getCartCount($_SESSION['user_id']);
+                                    if ($cartCount > 0) echo "<span class='badge bg-danger'>$cartCount</span>";
+                                    ?>
                                 </a>
                             </li>
                             <li class="nav-item">
@@ -53,6 +64,11 @@
                             <li class="nav-item">
                                 <a class="nav-link" href="seller_dashboard.php">Dashboard</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="seller_orders.php">
+                                    <i class="bi bi-box-seam"></i> Manage Orders
+                                </a>
+                            </li>
                         <?php endif; ?>
                     <?php endif; ?>
                 </ul>
@@ -62,9 +78,19 @@
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
                                 <i class="bi bi-person"></i> <?php echo $_SESSION['first_name']; ?>
+                                <?php if (isCustomer()): ?>
+                                    <?php
+                                    $userInfo = getUserInfo($_SESSION['user_id']);
+                                    if ($userInfo['points'] > 0): ?>
+                                        <span class="badge bg-warning text-dark"><?php echo $userInfo['points']; ?> pts</span>
+                                    <?php endif; ?>
+                                <?php endif; ?>
                             </a>
                             <ul class="dropdown-menu">
                                 <li><a class="dropdown-item" href="profile.php">Profile</a></li>
+                                <?php if (isSeller()): ?>
+                                    <li><a class="dropdown-item" href="create_store.php">My Store</a></li>
+                                <?php endif; ?>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="logout.php">Logout</a></li>
                             </ul>
@@ -84,15 +110,9 @@
     
     <main class="container mt-4">
         <?php if (isset($_SESSION['success'])): ?>
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                <?php echo $_SESSION['success']; unset($_SESSION['success']); ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
+            <?php echo showMessage($_SESSION['success'], 'success'); unset($_SESSION['success']); ?>
         <?php endif; ?>
         
         <?php if (isset($_SESSION['error'])): ?>
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                <?php echo $_SESSION['error']; unset($_SESSION['error']); ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
+            <?php echo showMessage($_SESSION['error'], 'danger'); unset($_SESSION['error']); ?>
         <?php endif; ?>

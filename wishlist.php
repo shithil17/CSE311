@@ -1,5 +1,6 @@
 <?php
 require_once 'config.php';
+require_once 'functions.php';
 
 if (!isLoggedIn() || !isCustomer()) {
     redirect('login.php');
@@ -8,16 +9,15 @@ if (!isLoggedIn() || !isCustomer()) {
 $page_title = 'My Wishlist - ECommerce Store';
 include 'header.php';
 
-$conn = getDBConnection();
+$pdo = getDBConnection();
 $user_id = $_SESSION['user_id'];
 
 // Handle remove from wishlist
 if (isset($_GET['remove'])) {
     $pid = sanitize($_GET['remove']);
-    $remove_stmt = $conn->prepare("DELETE FROM WISHLIST WHERE customer_id = ? AND product_id = ?");
-    $remove_stmt->bind_param("ss", $user_id, $pid);
+    $remove_stmt = $pdo->prepare("DELETE FROM WISHLIST WHERE customer_id = ? AND product_id = ?");
     
-    if ($remove_stmt->execute()) {
+    if ($remove_stmt->execute([$user_id, $pid])) {
         $_SESSION['success'] = "Product removed from wishlist!";
     } else {
         $_SESSION['error'] = "Failed to remove product from wishlist.";
@@ -27,7 +27,7 @@ if (isset($_GET['remove'])) {
 
 // Get wishlist items
 $wishlist_query = "SELECT w.*, p.*, s.store_name, u.first_name, u.last_name,
-                   COALESCE(AVG(r.rating), 0) as avg_rating,
+                   AVG(r.rating) as avg_rating,
                    COUNT(r.rating) as review_count
                    FROM WISHLIST w
                    JOIN PRODUCT p ON w.product_id = p.pid
@@ -36,19 +36,18 @@ $wishlist_query = "SELECT w.*, p.*, s.store_name, u.first_name, u.last_name,
                    JOIN USERS u ON sel.user_id = u.user_id
                    LEFT JOIN REVIEW r ON p.pid = r.product_id
                    WHERE w.customer_id = ?
-                   GROUP BY w.product_id
-                   ORDER BY w.customer_id DESC";
-$wishlist_stmt = $conn->prepare($wishlist_query);
-$wishlist_stmt->bind_param("s", $user_id);
-$wishlist_stmt->execute();
-$wishlist_result = $wishlist_stmt->get_result();
+                   GROUP BY w.product_id, w.customer_id, p.pid, p.p_name, p.description, p.stock, p.price, p.tags, p.store_id, p.product_image, s.store_name, u.first_name, u.last_name
+                   ORDER BY p.p_name";
+$wishlist_stmt = $pdo->prepare($wishlist_query);
+$wishlist_stmt->execute([$user_id]);
+$wishlist_items = $wishlist_stmt->fetchAll();
 ?>
 
 <h2>My Wishlist</h2>
 
-<?php if ($wishlist_result && $wishlist_result->num_rows > 0): ?>
+<?php if ($wishlist_items && count($wishlist_items) > 0): ?>
     <div class="row">
-        <?php while ($item = $wishlist_result->fetch_assoc()): ?>
+        <?php foreach ($wishlist_items as $item): ?>
             <div class="col-md-4 mb-4">
                 <div class="card product-card h-100">
                     <div class="card-body">
@@ -91,7 +90,7 @@ $wishlist_result = $wishlist_stmt->get_result();
                     </div>
                 </div>
             </div>
-        <?php endwhile; ?>
+        <?php endforeach; ?>
     </div>
 <?php else: ?>
     <div class="alert alert-info text-center">
@@ -101,7 +100,4 @@ $wishlist_result = $wishlist_stmt->get_result();
     </div>
 <?php endif; ?>
 
-<?php
-$conn->close();
-include 'footer.php';
-?>
+<?php include 'footer.php'; ?>

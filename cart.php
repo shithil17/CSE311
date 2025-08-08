@@ -1,5 +1,6 @@
 <?php
 require_once 'config.php';
+require_once 'functions.php';
 
 if (!isLoggedIn() || !isCustomer()) {
     redirect('login.php');
@@ -8,19 +9,24 @@ if (!isLoggedIn() || !isCustomer()) {
 $page_title = 'Shopping Cart - ECommerce Store';
 include 'header.php';
 
+$pdo = getDBConnection();
+$customer_id = $_SESSION['user_id'];
+
 // Handle cart updates
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['update_cart'])) {
         foreach ($_POST['quantities'] as $pid => $quantity) {
-            $pid = intval($pid);
+            $pid = sanitize($pid);
             $quantity = intval($quantity);
             
             if ($quantity <= 0) {
-                unset($_SESSION['cart'][$pid]);
+                // Remove item from cart
+                $stmt = $pdo->prepare("DELETE FROM ORDER_ITEM WHERE order_id IN (SELECT order_id FROM `ORDER` WHERE cust_id = ? AND status = 'incart') AND pid = ?");
+                $stmt->execute([$customer_id, $pid]);
             } else {
-                if (isset($_SESSION['cart'][$pid])) {
-                    $_SESSION['cart'][$pid]['quantity'] = $quantity;
-                }
+                // Update quantity
+                $stmt = $pdo->prepare("UPDATE ORDER_ITEM SET quantity = ? WHERE order_id IN (SELECT order_id FROM `ORDER` WHERE cust_id = ? AND status = 'incart') AND pid = ?");
+                $stmt->execute([$quantity, $customer_id, $pid]);
             }
         }
         $_SESSION['success'] = "Cart updated successfully!";
@@ -34,15 +40,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 // Handle remove item
 if (isset($_GET['remove'])) {
-    $pid = intval($_GET['remove']);
-    if (isset($_SESSION['cart'][$pid])) {
-        unset($_SESSION['cart'][$pid]);
-        $_SESSION['success'] = "Item removed from cart!";
-        redirect('cart.php');
-    }
+    $pid = sanitize($_GET['remove']);
+    $stmt = $pdo->prepare("DELETE FROM ORDER_ITEM WHERE order_id IN (SELECT order_id FROM `ORDER` WHERE cust_id = ? AND status = 'incart') AND pid = ?");
+    $stmt->execute([$customer_id, $pid]);
+    $_SESSION['success'] = "Item removed from cart!";
+    redirect('cart.php');
 }
 
-$cart_items = isset($_SESSION['cart']) ? $_SESSION['cart'] : [];
+// Get cart items from database
+$cart_query = "SELECT oi.*, p.p_name, p.price, p.stock, p.product_image
+               FROM ORDER_ITEM oi
+               JOIN `ORDER` o ON oi.order_id = o.order_id
+               JOIN PRODUCT p ON oi.pid = p.pid
+               WHERE o.cust_id = ? AND o.status = 'incart'";
+$stmt = $pdo->prepare($cart_query);
+$stmt->execute([$customer_id]);
+$cart_items = $stmt->fetchAll();
+
 $total = 0;
 ?>
 
@@ -70,26 +84,32 @@ $total = 0;
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($cart_items as $pid => $item): ?>
+                                                    <tbody>
+                            <?php foreach ($cart_items as $item): ?>
                                 <?php
-                                $subtotal = $item['price'] * $item['quantity'];
+                                $subtotal = $item['unit_price'] * $item['quantity'];
                                 $total += $subtotal;
                                 ?>
                                 <tr>
                                     <td>
-                                        <strong><?php echo htmlspecialchars($item['product_name']); ?></strong>
+                                        <div class="d-flex align-items-center">
+                                            <img src="<?php echo displayImage($item['product_image']); ?>" 
+                                                 class="me-3" style="width: 60px; height: 60px; object-fit: cover;" 
+                                                 alt="<?php echo htmlspecialchars($item['p_name']); ?>">
+                                            <strong><?php echo htmlspecialchars($item['p_name']); ?></strong>
+                                        </div>
                                     </td>
-                                    <td>$<?php echo number_format($item['price'], 2); ?></td>
+                                    <td><?php echo formatPrice($item['unit_price']); ?></td>
                                     <td>
                                         <input type="number" class="form-control" style="width: 80px;" 
-                                               name="quantities[<?php echo $pid; ?>]" 
+                                               name="quantities[<?php echo $item['pid']; ?>]" 
                                                value="<?php echo $item['quantity']; ?>" 
-                                               min="1" max="100">
+                                               min="0" max="<?php echo $item['stock']; ?>">
                                     </td>
-                                    <td>$<?php echo number_format($subtotal, 2); ?></td>
+                                    <td><?php echo formatPrice($subtotal); ?></td>
                                     <td>
-                                        <a href="cart.php?remove=<?php echo $pid; ?>" 
-                                           class="btn btn-sm btn-outline-danger"
+                                        <a href="cart.php?remove=<?php echo $item['pid']; ?>" 
+                                           class="btn btn-danger btn-sm"
                                            onclick="return confirm('Remove this item from cart?')">
                                             <i class="bi bi-trash"></i>
                                         </a>
@@ -100,7 +120,7 @@ $total = 0;
                         <tfoot>
                             <tr class="table-active">
                                 <th colspan="3">Total</th>
-                                <th>$<?php echo number_format($total, 2); ?></th>
+                                <th><?php echo formatPrice($total); ?></th>
                                 <th></th>
                             </tr>
                         </tfoot>
