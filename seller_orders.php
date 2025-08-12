@@ -6,9 +6,6 @@ if (!isLoggedIn() || !isSeller()) {
     redirect('login.php');
 }
 
-$page_title = 'Manage Orders - ECommerce Store';
-include 'header.php';
-
 $pdo = getDBConnection();
 $seller_id = $_SESSION['user_id'];
 
@@ -45,7 +42,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_status'])) {
     redirect('seller_orders.php');
 }
 
-// Get orders for seller's products
+$page_title = 'Manage Orders - ECommerce Store';
+include 'header.php';
+
+$pdo = getDBConnection();
+$seller_id = $_SESSION['user_id'];
 $orders_query = "
     SELECT DISTINCT 
         o.order_id, 
@@ -92,79 +93,123 @@ while ($row = $status_stmt->fetch(PDO::FETCH_ASSOC)) {
 }
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-box-seam"></i> Manage Orders</h2>
-    <a href="create_store.php" class="btn btn-secondary">
-        <i class="bi bi-arrow-left"></i> Back to Store
-    </a>
+<!-- Store Header -->
+<div class="store-header p-4 mb-4 bg-white shadow-sm rounded">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="fw-bold mb-2"><i class="bi bi-box-seam"></i> Order Management</h2>
+            <p class="text-muted mb-0">Process, ship, and track all your customer orders in one place</p>
+        </div>
+        <div>
+            <a href="create_store.php" class="btn btn-outline-primary btn-lg shadow-sm">
+                <i class="bi bi-shop me-2"></i> Back to Store
+            </a>
+        </div>
+    </div>
 </div>
 
 <!-- Status Summary Cards -->
 <div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card text-white bg-warning">
-            <div class="card-body text-center">
-                <h5><?php echo $status_counts['processing'] ?? 0; ?></h5>
-                <p class="mb-0">Processing</p>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100 border-0 shadow-sm stats-card">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="card-title mb-0 fw-bold">Processing Orders</h6>
+                    <div class="icon-circle bg-warning text-white">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                </div>
+                <h3 class="mb-0 fw-bold"><?php echo $status_counts['processing'] ?? 0; ?></h3>
+                <p class="text-muted mb-0 small">Orders awaiting shipment</p>
+                <div class="progress mt-3" style="height: 5px;">
+                    <div class="progress-bar bg-warning" role="progressbar" style="width: 100%" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card text-white bg-info">
-            <div class="card-body text-center">
-                <h5><?php echo $status_counts['shipped'] ?? 0; ?></h5>
-                <p class="mb-0">Shipped</p>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100 border-0 shadow-sm stats-card">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="card-title mb-0 fw-bold">Shipped Orders</h6>
+                    <div class="icon-circle bg-info text-white">
+                        <i class="bi bi-truck"></i>
+                    </div>
+                </div>
+                <h3 class="mb-0 fw-bold"><?php echo $status_counts['shipped'] ?? 0; ?></h3>
+                <p class="text-muted mb-0 small">Orders in transit</p>
+                <div class="progress mt-3" style="height: 5px;">
+                    <div class="progress-bar bg-info" role="progressbar" style="width: 100%" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card text-white bg-success">
-            <div class="card-body text-center">
-                <h5><?php echo $status_counts['delivered'] ?? 0; ?></h5>
-                <p class="mb-0">Delivered</p>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100 border-0 shadow-sm stats-card">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="card-title mb-0 fw-bold">Delivered Orders</h6>
+                    <div class="icon-circle bg-success text-white">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+                <h3 class="mb-0 fw-bold"><?php echo $status_counts['delivered'] ?? 0; ?></h3>
+                <p class="text-muted mb-0 small">Completed orders</p>
+                <div class="progress mt-3" style="height: 5px;">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: 100%" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 <?php if (empty($orders)): ?>
-    <div class="alert alert-info text-center">
-        <h4>No Orders Yet</h4>
-        <p>You haven't received any orders for your products yet.</p>
-        <a href="create_store.php" class="btn btn-primary">Manage Products</a>
+    <div class="empty-state p-5 text-center">
+        <div class="empty-state-icon mb-4">
+            <i class="bi bi-inbox"></i>
+        </div>
+        <h3>No Orders Yet</h3>
+        <p class="text-muted mb-4">You haven't received any orders for your products yet.</p>
+        <a href="create_store.php" class="btn btn-primary btn-lg"><i class="bi bi-box-seam me-2"></i>Manage Products</a>
     </div>
 <?php else: ?>
-    <div class="card">
-        <div class="card-header">
-            <h5>Order List</h5>
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white p-4 border-0">
+            <h5 class="fw-bold mb-0">Order List</h5>
         </div>
-        <div class="card-body">
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
                         <tr>
-                            <th>Order ID</th>
-                            <th>Customer</th>
-                            <th>Items</th>
-                            <th>Total</th>
-                            <th>Status</th>
-                            <th>Order Date</th>
-                            <th>Actions</th>
+                            <th class="py-3">Order ID</th>
+                            <th class="py-3">Customer</th>
+                            <th class="py-3">Items</th>
+                            <th class="py-3">Total</th>
+                            <th class="py-3">Status</th>
+                            <th class="py-3">Order Date</th>
+                            <th class="py-3">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($orders as $order): ?>
                             <tr>
-                                <td><strong>#<?php echo htmlspecialchars($order['order_id']); ?></strong></td>
+                                <td><strong class="text-primary">#<?php echo htmlspecialchars($order['order_id']); ?></strong></td>
                                 <td>
-                                    <?php echo htmlspecialchars($order['first_name'] . ' ' . $order['last_name']); ?>
-                                    <br>
-                                    <small class="text-muted"><?php echo htmlspecialchars($order['email']); ?></small>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-circle bg-primary text-white me-2">
+                                            <?php echo strtoupper(substr($order['first_name'], 0, 1)); ?>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold"><?php echo htmlspecialchars($order['first_name'] . ' ' . $order['last_name']); ?></div>
+                                            <small class="text-muted"><?php echo htmlspecialchars($order['email']); ?></small>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td>
-                                    <span class="badge bg-secondary"><?php echo $order['item_count']; ?> items</span>
+                                    <span class="badge bg-light text-dark"><?php echo $order['item_count']; ?> items</span>
                                 </td>
-                                <td><?php echo formatPrice($order['total_amount']); ?></td>
+                                <td><span class="fw-bold"><?php echo formatPrice($order['total_amount']); ?></span></td>
                                 <td>
                                     <?php
                                     $status_class = match ($order['status']) {
@@ -174,26 +219,33 @@ while ($row = $status_stmt->fetch(PDO::FETCH_ASSOC)) {
                                         'cancelled' => 'bg-danger',
                                         default => 'bg-secondary'
                                     };
+                                    $status_icon = match ($order['status']) {
+                                        'processing' => '<i class="bi bi-hourglass-split me-1"></i>',
+                                        'shipped' => '<i class="bi bi-truck me-1"></i>',
+                                        'delivered' => '<i class="bi bi-check-circle me-1"></i>',
+                                        'cancelled' => '<i class="bi bi-x-circle me-1"></i>',
+                                        default => ''
+                                    };
                                     ?>
-                                    <span class="badge <?php echo $status_class; ?>">
-                                        <?php echo ucfirst($order['status']); ?>
+                                    <span class="badge <?php echo $status_class; ?> px-3 py-2">
+                                        <?php echo $status_icon . ucfirst($order['status']); ?>
                                     </span>
                                 </td>
                                 <td><?php echo date('M j, Y', strtotime($order['created_at'])); ?></td>
                                 <td>
-                                    <div class="btn-group" role="group">
-                                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal"
+                                    <div class="action-buttons">
+                                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal"
                                             data-bs-target="#orderModal<?php echo $order['order_id']; ?>">
-                                            <i class="bi bi-eye"></i> View
+                                            <i class="bi bi-eye me-1"></i> View
                                         </button>
 
                                         <?php if ($order['status'] == 'processing'): ?>
                                             <form method="POST" style="display: inline;">
                                                 <input type="hidden" name="order_id" value="<?php echo $order['order_id']; ?>">
                                                 <input type="hidden" name="status" value="shipped">
-                                                <button type="submit" name="update_status" class="btn btn-sm btn-info"
+                                                <button type="submit" name="update_status" class="btn btn-sm btn-info ms-1"
                                                     onclick="return confirm('Mark this order as shipped?')">
-                                                    <i class="bi bi-truck"></i> Ship
+                                                    <i class="bi bi-truck me-1"></i> Ship
                                                 </button>
                                             </form>
                                         <?php elseif ($order['status'] == 'shipped'): ?>
@@ -220,13 +272,13 @@ while ($row = $status_stmt->fetch(PDO::FETCH_ASSOC)) {
 <!-- Order Detail Modals -->
 <?php foreach ($orders as $order): ?>
     <div class="modal fade" id="orderModal<?php echo $order['order_id']; ?>" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Order #<?php echo htmlspecialchars($order['order_id']); ?></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="bi bi-bag-check me-2"></i>Order #<?php echo htmlspecialchars($order['order_id']); ?></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-4">
                     <?php
                     // Get order items for this specific order
                     $items_query = "
@@ -241,41 +293,72 @@ while ($row = $status_stmt->fetch(PDO::FETCH_ASSOC)) {
                     $items = $items_stmt->fetchAll(PDO::FETCH_ASSOC);
                     ?>
 
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <h6>Customer Information</h6>
-                            <p class="mb-1"><strong>Name:</strong>
-                                <?php echo htmlspecialchars($order['first_name'] . ' ' . $order['last_name']); ?></p>
-                            <p class="mb-1"><strong>Email:</strong> <?php echo htmlspecialchars($order['email']); ?></p>
-                            <p class="mb-0"><strong>Order Date:</strong>
-                                <?php echo date('F j, Y g:i A', strtotime($order['created_at'])); ?></p>
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <div class="card border-0 bg-light h-100">
+                                <div class="card-body p-3">
+                                    <h6 class="card-title fw-bold mb-3"><i class="bi bi-person me-2"></i>Customer Information</h6>
+                                    <div class="d-flex align-items-center mb-3">
+                                        <div class="avatar-circle bg-primary text-white me-3">
+                                            <?php echo strtoupper(substr($order['first_name'], 0, 1)); ?>
+                                        </div>
+                                        <div>
+                                            <p class="mb-0 fw-bold"><?php echo htmlspecialchars($order['first_name'] . ' ' . $order['last_name']); ?></p>
+                                            <p class="mb-0 text-muted small"><?php echo htmlspecialchars($order['email']); ?></p>
+                                        </div>
+                                    </div>
+                                    <p class="mb-0 small"><i class="bi bi-calendar me-2"></i><strong>Order Date:</strong>
+                                        <?php echo date('F j, Y g:i A', strtotime($order['created_at'])); ?></p>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <h6>Order Status</h6>
-                            <?php
-                            $status_class = match ($order['status']) {
-                                'processing' => 'bg-warning',
-                                'shipped' => 'bg-info',
-                                'delivered' => 'bg-success',
-                                'cancelled' => 'bg-danger',
-                                default => 'bg-secondary'
-                            };
-                            ?>
-                            <span class="badge <?php echo $status_class; ?> fs-6">
-                                <?php echo ucfirst($order['status']); ?>
-                            </span>
+                            <div class="card border-0 bg-light h-100">
+                                <div class="card-body p-3">
+                                    <h6 class="card-title fw-bold mb-3"><i class="bi bi-info-circle me-2"></i>Order Status</h6>
+                                    <?php
+                                    $status_class = match ($order['status']) {
+                                        'processing' => 'bg-warning',
+                                        'shipped' => 'bg-info',
+                                        'delivered' => 'bg-success',
+                                        'cancelled' => 'bg-danger',
+                                        default => 'bg-secondary'
+                                    };
+                                    $status_icon = match ($order['status']) {
+                                        'processing' => '<i class="bi bi-hourglass-split me-1"></i>',
+                                        'shipped' => '<i class="bi bi-truck me-1"></i>',
+                                        'delivered' => '<i class="bi bi-check-circle me-1"></i>',
+                                        'cancelled' => '<i class="bi bi-x-circle me-1"></i>',
+                                        default => ''
+                                    };
+                                    $status_text = match ($order['status']) {
+                                        'processing' => 'Order is being processed and prepared for shipping',
+                                        'shipped' => 'Order has been shipped and is on its way',
+                                        'delivered' => 'Order has been delivered successfully',
+                                        'cancelled' => 'Order has been cancelled',
+                                        default => 'Status unknown'
+                                    };
+                                    ?>
+                                    <div class="mb-3">
+                                        <span class="badge <?php echo $status_class; ?> px-3 py-2 fs-6">
+                                            <?php echo $status_icon . ucfirst($order['status']); ?>
+                                        </span>
+                                    </div>
+                                    <p class="small text-muted mb-0"><?php echo $status_text; ?></p>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <h6>Ordered Items</h6>
-                    <div class="table-responsive">
-                        <table class="table table-sm">
-                            <thead>
+                    <h6 class="fw-bold mb-3"><i class="bi bi-box me-2"></i>Ordered Items</h6>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-hover">
+                            <thead class="bg-light">
                                 <tr>
                                     <th>Product</th>
-                                    <th>Quantity</th>
-                                    <th>Unit Price</th>
-                                    <th>Subtotal</th>
+                                    <th class="text-center">Quantity</th>
+                                    <th class="text-end">Unit Price</th>
+                                    <th class="text-end">Subtotal</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -288,46 +371,49 @@ while ($row = $status_stmt->fetch(PDO::FETCH_ASSOC)) {
                                     <tr>
                                         <td>
                                             <div class="d-flex align-items-center">
-                                                <img src="<?php echo displayImage($item['product_image']); ?>" class="me-2"
-                                                    style="width: 40px; height: 40px; object-fit: cover;" alt="Product">
-                                                <?php echo htmlspecialchars($item['p_name']); ?>
+                                                <img src="<?php echo displayImage($item['product_image']); ?>" class="me-3 rounded"
+                                                    style="width: 50px; height: 50px; object-fit: cover;" alt="Product">
+                                                <div>
+                                                    <p class="mb-0 fw-bold"><?php echo htmlspecialchars($item['p_name']); ?></p>
+                                                    <p class="mb-0 text-muted small">Product ID: <?php echo $item['pid']; ?></p>
+                                                </div>
                                             </div>
                                         </td>
-                                        <td><?php echo $item['quantity']; ?></td>
-                                        <td><?php echo formatPrice($item['unit_price']); ?></td>
-                                        <td><?php echo formatPrice($item_total); ?></td>
+                                        <td class="text-center fw-bold"><?php echo $item['quantity']; ?></td>
+                                        <td class="text-end"><?php echo formatPrice($item['unit_price']); ?></td>
+                                        <td class="text-end fw-bold"><?php echo formatPrice($item_total); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
-                            <tfoot>
+                            <tfoot class="border-top">
                                 <?php
                                 $discount_amount = $items_subtotal - $order['total_amount'];
                                 if ($discount_amount > 0): ?>
                                     <tr>
-                                        <th colspan="3">Subtotal</th>
-                                        <th><?php echo formatPrice($items_subtotal); ?></th>
+                                        <th colspan="3" class="text-end">Subtotal:</th>
+                                        <th class="text-end"><?php echo formatPrice($items_subtotal); ?></th>
                                     </tr>
                                     <tr class="text-success">
-                                        <th colspan="3">Customer Discount (Points)</th>
-                                        <th>-<?php echo formatPrice($discount_amount); ?></th>
+                                        <th colspan="3" class="text-end">Customer Discount (Points):</th>
+                                        <th class="text-end">-<?php echo formatPrice($discount_amount); ?></th>
                                     </tr>
                                 <?php endif; ?>
-                                <tr class="table-active">
-                                    <th colspan="3">Final Total</th>
-                                    <th><?php echo formatPrice($order['total_amount']); ?></th>
+                                <tr>
+                                    <th colspan="3" class="text-end">Final Total:</th>
+                                    <th class="text-end fs-5 text-primary"><?php echo formatPrice($order['total_amount']); ?></th>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light">
                     <?php if ($order['status'] == 'processing'): ?>
                         <form method="POST">
                             <input type="hidden" name="order_id" value="<?php echo $order['order_id']; ?>">
                             <input type="hidden" name="status" value="shipped">
                             <button type="submit" name="update_status" class="btn btn-info"
                                 onclick="return confirm('Mark this order as shipped?')">
-                                <i class="bi bi-truck"></i> Mark as Shipped
+                                <i class="bi bi-truck me-2"></i> Mark as Shipped
                             </button>
                         </form>
                     <?php elseif ($order['status'] == 'shipped'): ?>
@@ -336,11 +422,13 @@ while ($row = $status_stmt->fetch(PDO::FETCH_ASSOC)) {
                             <input type="hidden" name="status" value="delivered">
                             <button type="submit" name="update_status" class="btn btn-success"
                                 onclick="return confirm('Mark this order as delivered?')">
-                                <i class="bi bi-check-circle"></i> Mark as Delivered
+                                <i class="bi bi-check-circle me-2"></i> Mark as Delivered
                             </button>
                         </form>
                     <?php endif; ?>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x me-2"></i>Close
+                    </button>
                 </div>
             </div>
         </div>

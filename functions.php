@@ -157,9 +157,9 @@ function displayImage($imagePath, $defaultImage = 'https://via.placeholder.com/3
     // For local paths, check if file exists
     $fullPath = $_SERVER['DOCUMENT_ROOT'] . '/' . ltrim($imagePath, '/');
     
-    // In XAMPP, the document root is /opt/lampp/htdocs
+    // In XAMPP on Windows, the document root is C:\xampp\htdocs
     // So we need to construct the path correctly
-    $htdocsPath = '/opt/lampp/htdocs/' . ltrim($imagePath, '/');
+    $htdocsPath = 'C:\xampp\htdocs\\' . str_replace('/', '\\', ltrim($imagePath, '/'));
     
     if (file_exists($htdocsPath)) {
         // Return the web-accessible path (relative to document root)
