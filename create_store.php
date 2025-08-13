@@ -186,11 +186,11 @@ if ($existing_store) {
                                                     class="btn btn-sm btn-outline-secondary">
                                                     <i class="bi bi-eye"></i> View
                                                 </a>
-                                                <a href="seller_products.php?delete=<?php echo $product['pid']; ?>"
+                                                <button type="button"
                                                     class="btn btn-sm btn-outline-danger"
-                                                    onclick="return confirm('Are you sure you want to delete this product? This action cannot be undone.')">
+                                                    onclick="confirmDeleteProduct('<?php echo $product['pid']; ?>')">
                                                     <i class="bi bi-trash"></i>
-                                                </a>
+                                                </button>
                                             </div>
                                         </div>
                                     </div>

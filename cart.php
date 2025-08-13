@@ -151,11 +151,10 @@ $total = 0;
                                                 </td>
                                                 <td class="py-3 fw-bold"><?php echo formatPrice($subtotal); ?></td>
                                                 <td class="py-3">
-                                                    <a href="cart.php?remove=<?php echo $item['pid']; ?>" 
-                                                    class="btn btn-outline-danger btn-sm"
-                                                    onclick="return confirm('Remove this item from cart?')">
+                                                    <button type="button" class="btn btn-outline-danger btn-sm"
+                                                    onclick="confirmRemoveFromCart('<?php echo $item['pid']; ?>')">
                                                         <i class="bi bi-trash"></i>
-                                                    </a>
+                                                    </button>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -175,7 +174,7 @@ $total = 0;
                                 </div>
                                 <div>
                                     <button type="button" class="btn btn-outline-danger btn-sm" 
-                                        onclick="if(confirm('Remove all items from cart?')) window.location='cart.php?remove=all';">
+                                        onclick="confirmClearCart()">
                                         <i class="bi bi-trash me-1"></i> Clear Cart
                                     </button>
                                 </div>

@@ -67,7 +67,7 @@ $wishlist_items = $wishlist_stmt->fetchAll();
                              class="card-img-top p-3" style="height: 200px; object-fit: contain;" 
                              alt="<?php echo htmlspecialchars($item['p_name']); ?>">
                         <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 rounded-circle p-2"
-                                onclick="if(confirm('Remove from wishlist?')) window.location='wishlist.php?remove=<?php echo $item['pid']; ?>';">
+                                onclick="confirmRemoveFromWishlist('<?php echo $item['pid']; ?>')">
                             <i class="bi bi-x-lg"></i>
                         </button>
                         <?php if ($item['stock'] > 0): ?>

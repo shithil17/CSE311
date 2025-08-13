@@ -391,10 +391,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 <script>
 function deleteReviewFromProfile(productId) {
-    if (confirm('Are you sure you want to delete this review? This action cannot be undone.')) {
-        document.getElementById('deleteReviewProfilePid').value = productId;
-        document.getElementById('deleteReviewProfileForm').submit();
-    }
+    confirmDeleteReview(productId);
 }
 </script>
 <?php endif; ?>

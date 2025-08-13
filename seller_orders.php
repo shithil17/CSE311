@@ -42,6 +42,48 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_status'])) {
     redirect('seller_orders.php');
 }
 
+// Handle status updates via URL parameters (for modal confirmations)
+if (isset($_GET['action']) && isset($_GET['order_id'])) {
+    $action = sanitize($_GET['action']);
+    $order_id = sanitize($_GET['order_id']);
+    
+    $new_status = '';
+    if ($action === 'ship') {
+        $new_status = 'shipped';
+    } elseif ($action === 'deliver') {
+        $new_status = 'delivered';
+    }
+    
+    if ($new_status) {
+        // Verify this order belongs to the seller's products
+        $verify_stmt = $pdo->prepare("
+            SELECT COUNT(*) FROM `ORDER` o
+            JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
+            JOIN PRODUCT p ON oi.pid = p.pid
+            JOIN STORE s ON p.store_id = s.store_id
+            WHERE o.order_id = ? AND s.seller_id = ?
+        ");
+        $verify_stmt->execute([$order_id, $seller_id]);
+
+        if ($verify_stmt->fetchColumn() > 0) {
+            try {
+                $update_stmt = $pdo->prepare("UPDATE `ORDER` SET status = ? WHERE order_id = ?");
+                if ($update_stmt->execute([$new_status, $order_id])) {
+                    $_SESSION['success'] = "Order status updated successfully!";
+                } else {
+                    $_SESSION['error'] = "Failed to update order status.";
+                }
+            } catch (Exception $e) {
+                $_SESSION['error'] = "Error: " . $e->getMessage();
+            }
+        } else {
+            $_SESSION['error'] = "Unauthorized action.";
+        }
+    }
+    
+    redirect('seller_orders.php');
+}
+
 $page_title = 'Manage Orders - ECommerce Store';
 include 'header.php';
 
@@ -240,23 +282,15 @@ while ($row = $status_stmt->fetch(PDO::FETCH_ASSOC)) {
                                         </button>
 
                                         <?php if ($order['status'] == 'processing'): ?>
-                                            <form method="POST" style="display: inline;">
-                                                <input type="hidden" name="order_id" value="<?php echo $order['order_id']; ?>">
-                                                <input type="hidden" name="status" value="shipped">
-                                                <button type="submit" name="update_status" class="btn btn-sm btn-info ms-1"
-                                                    onclick="return confirm('Mark this order as shipped?')">
-                                                    <i class="bi bi-truck me-1"></i> Ship
-                                                </button>
-                                            </form>
+                                            <button type="button" class="btn btn-sm btn-info ms-1"
+                                                onclick="confirmMarkShipped('<?php echo $order['order_id']; ?>')">
+                                                <i class="bi bi-truck me-1"></i> Ship
+                                            </button>
                                         <?php elseif ($order['status'] == 'shipped'): ?>
-                                            <form method="POST" style="display: inline;">
-                                                <input type="hidden" name="order_id" value="<?php echo $order['order_id']; ?>">
-                                                <input type="hidden" name="status" value="delivered">
-                                                <button type="submit" name="update_status" class="btn btn-sm btn-success"
-                                                    onclick="return confirm('Mark this order as delivered?')">
-                                                    <i class="bi bi-check-circle"></i> Deliver
-                                                </button>
-                                            </form>
+                                            <button type="button" class="btn btn-sm btn-success"
+                                                onclick="confirmMarkDelivered('<?php echo $order['order_id']; ?>')">
+                                                <i class="bi bi-check-circle"></i> Deliver
+                                            </button>
                                         <?php endif; ?>
                                     </div>
                                 </td>
@@ -408,23 +442,15 @@ while ($row = $status_stmt->fetch(PDO::FETCH_ASSOC)) {
                 </div>
                 <div class="modal-footer bg-light">
                     <?php if ($order['status'] == 'processing'): ?>
-                        <form method="POST">
-                            <input type="hidden" name="order_id" value="<?php echo $order['order_id']; ?>">
-                            <input type="hidden" name="status" value="shipped">
-                            <button type="submit" name="update_status" class="btn btn-info"
-                                onclick="return confirm('Mark this order as shipped?')">
-                                <i class="bi bi-truck me-2"></i> Mark as Shipped
-                            </button>
-                        </form>
+                        <button type="button" class="btn btn-info"
+                            onclick="confirmMarkShipped('<?php echo $order['order_id']; ?>')">
+                            <i class="bi bi-truck me-2"></i> Mark as Shipped
+                        </button>
                     <?php elseif ($order['status'] == 'shipped'): ?>
-                        <form method="POST">
-                            <input type="hidden" name="order_id" value="<?php echo $order['order_id']; ?>">
-                            <input type="hidden" name="status" value="delivered">
-                            <button type="submit" name="update_status" class="btn btn-success"
-                                onclick="return confirm('Mark this order as delivered?')">
-                                <i class="bi bi-check-circle me-2"></i> Mark as Delivered
-                            </button>
-                        </form>
+                        <button type="button" class="btn btn-success"
+                            onclick="confirmMarkDelivered('<?php echo $order['order_id']; ?>')">
+                            <i class="bi bi-check-circle me-2"></i> Mark as Delivered
+                        </button>
                     <?php endif; ?>
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                         <i class="bi bi-x me-2"></i>Close

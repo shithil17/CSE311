@@ -542,10 +542,7 @@ include 'header.php';
 
 <script>
     function deleteReview(productId) {
-        if (confirm('Are you sure you want to delete your review? This action cannot be undone.')) {
-            document.getElementById('deleteReviewPid').value = productId;
-            document.getElementById('deleteReviewForm').submit();
-        }
+        confirmDeleteReview(productId);
     }
 </script>
 
