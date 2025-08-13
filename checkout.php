@@ -243,19 +243,23 @@ if ($final_total < 0) {
                                         <td class="ps-4 py-3">
                                             <div class="d-flex align-items-center">
                                                 <div class="bg-light rounded p-2 me-3">
-                                                    <img src="<?php echo displayImage($item['product_image']); ?>" 
-                                                        class="rounded" style="width: 60px; height: 60px; object-fit: contain;" 
+                                                    <img src="<?php echo displayImage($item['product_image']); ?>"
+                                                        class="rounded"
+                                                        style="width: 60px; height: 60px; object-fit: contain;"
                                                         alt="<?php echo htmlspecialchars($item['p_name']); ?>">
                                                 </div>
                                                 <div>
-                                                    <h6 class="fw-bold mb-1"><?php echo htmlspecialchars($item['p_name']); ?></h6>
-                                                    <p class="text-muted small mb-0">Qty: <?php echo $item['quantity']; ?></p>
+                                                    <h6 class="fw-bold mb-1">
+                                                        <?php echo htmlspecialchars($item['p_name']); ?></h6>
+                                                    <p class="text-muted small mb-0">Qty: <?php echo $item['quantity']; ?>
+                                                    </p>
                                                 </div>
                                             </div>
                                         </td>
                                         <td class="py-3"><?php echo formatPrice($item['unit_price']); ?></td>
                                         <td class="py-3"><?php echo $item['quantity']; ?></td>
-                                        <td class="py-3 fw-bold"><?php echo formatPrice($item['unit_price'] * $item['quantity']); ?></td>
+                                        <td class="py-3 fw-bold">
+                                            <?php echo formatPrice($item['unit_price'] * $item['quantity']); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -318,9 +322,10 @@ if ($final_total < 0) {
                             <h6 class="fw-bold mb-3">Redeem Points for Discount:</h6>
 
                             <?php if ($current_points >= 5000): ?>
-                                <div class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 5000) ? 'border-success bg-success bg-opacity-10' : ''; ?>">
-                                    <input class="form-check-input" type="radio" name="redeem_option" value="5000" id="redeem5000"
-                                        <?php echo ($points_to_redeem == 5000) ? 'checked' : ''; ?>>
+                                <div
+                                    class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 5000) ? 'border-success bg-success bg-opacity-10' : ''; ?>">
+                                    <input class="form-check-input" type="radio" name="redeem_option" value="5000"
+                                        id="redeem5000" <?php echo ($points_to_redeem == 5000) ? 'checked' : ''; ?>>
                                     <label class="form-check-label w-100" for="redeem5000">
                                         <div class="d-flex justify-content-between align-items-center">
                                             <div>
@@ -334,9 +339,10 @@ if ($final_total < 0) {
                             <?php endif; ?>
 
                             <?php if ($current_points >= 1000): ?>
-                                <div class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 1000) ? 'border-primary bg-primary bg-opacity-10' : ''; ?>">
-                                    <input class="form-check-input" type="radio" name="redeem_option" value="1000" id="redeem1000"
-                                        <?php echo ($points_to_redeem == 1000) ? 'checked' : ''; ?>>
+                                <div
+                                    class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 1000) ? 'border-primary bg-primary bg-opacity-10' : ''; ?>">
+                                    <input class="form-check-input" type="radio" name="redeem_option" value="1000"
+                                        id="redeem1000" <?php echo ($points_to_redeem == 1000) ? 'checked' : ''; ?>>
                                     <label class="form-check-label w-100" for="redeem1000">
                                         <div class="d-flex justify-content-between align-items-center">
                                             <div>
@@ -349,7 +355,8 @@ if ($final_total < 0) {
                                 </div>
                             <?php endif; ?>
 
-                            <div class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 500) ? 'border-info bg-info bg-opacity-10' : ''; ?>">
+                            <div
+                                class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 500) ? 'border-info bg-info bg-opacity-10' : ''; ?>">
                                 <input class="form-check-input" type="radio" name="redeem_option" value="500" id="redeem500"
                                     <?php echo ($points_to_redeem == 500) ? 'checked' : ''; ?>>
                                 <label class="form-check-label w-100" for="redeem500">
@@ -363,8 +370,9 @@ if ($final_total < 0) {
                                 </label>
                             </div>
 
-                            <div class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 0) ? 'border-secondary bg-light' : ''; ?>">
-                                <input class="form-check-input" type="radio" name="redeem_option" value="0" id="redeem0" 
+                            <div
+                                class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 0) ? 'border-secondary bg-light' : ''; ?>">
+                                <input class="form-check-input" type="radio" name="redeem_option" value="0" id="redeem0"
                                     <?php echo ($points_to_redeem == 0) ? 'checked' : ''; ?>>
                                 <label class="form-check-label w-100" for="redeem0">
                                     <div class="d-flex justify-content-between align-items-center">
@@ -388,13 +396,15 @@ if ($final_total < 0) {
                                 <div>
                                     <p class="mb-2">You need at least 500 points to redeem discounts.</p>
                                     <div class="progress mb-2" style="height: 8px;">
-                                        <div class="progress-bar bg-primary" role="progressbar" 
-                                            style="width: <?php echo ($current_points/500)*100; ?>%" 
-                                            aria-valuenow="<?php echo $current_points; ?>" aria-valuemin="0" aria-valuemax="500">
+                                        <div class="progress-bar bg-primary" role="progressbar"
+                                            style="width: <?php echo ($current_points / 500) * 100; ?>%"
+                                            aria-valuenow="<?php echo $current_points; ?>" aria-valuemin="0"
+                                            aria-valuemax="500">
                                         </div>
                                     </div>
                                     <small class="text-muted">
-                                        <strong>Next milestone:</strong> <?php echo 500 - $current_points; ?> more points for ৳100 discount
+                                        <strong>Next milestone:</strong> <?php echo 500 - $current_points; ?> more points
+                                        for ৳100 discount
                                     </small>
                                 </div>
                             </div>
@@ -440,7 +450,9 @@ if ($final_total < 0) {
                             <div class="d-flex">
                                 <i class="bi bi-gift text-primary me-2 fs-5"></i>
                                 <div>
-                                    <p class="mb-0">You will earn <strong class="text-primary"><?php echo calculatePoints($final_total); ?> points</strong> from this purchase!</p>
+                                    <p class="mb-0">You will earn <strong
+                                            class="text-primary"><?php echo calculatePoints($final_total); ?>
+                                            points</strong> from this purchase!</p>
                                 </div>
                             </div>
                         </div>
@@ -453,7 +465,7 @@ if ($final_total < 0) {
                                 <i class="bi bi-arrow-left me-2"></i>Back to Cart
                             </a>
                         </div>
-                        
+
                         <div class="mt-3 text-center">
                             <small class="text-muted">
                                 <i class="bi bi-shield-check me-1"></i> Secure Checkout
