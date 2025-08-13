@@ -78,8 +78,9 @@ include 'header.php';
 <link rel="stylesheet" href="css/product_detail.css">
 
 <div class="container-fluid">
+    <!-- Main Product Section -->
     <div class="row mt-4">
-        <div class="col-lg-20">
+        <div class="col-12">
             <div class="product-detail-container">
                 <div class="row g-4">
                     <div class="col-md-6">
@@ -88,7 +89,7 @@ include 'header.php';
                                 <img src="<?php echo displayImage($product['product_image']); ?>" 
                                      class="img-fluid product-detail-img w-100"
                                      alt="<?php echo htmlspecialchars($product['p_name']); ?>"
-                                     style="height: 450px; object-fit: contain;">
+                                     style="height: 450px; object-fit: cover;">
                                 
                                 <?php if ($product['avg_rating'] >= 4.5): ?>
                                     <div class="top-rated-badge">
@@ -167,190 +168,209 @@ include 'header.php';
                 </div>
             </div>
         </div>
-
-    <div class="col-lg-4">
-        <!-- Add Review -->
-        <?php if (isCustomer()): ?>
-            <?php if (!$user_reviewed && $user_can_review): ?>
-                <div class="glass-card p-4 mb-4" id="review-form">
-                    <div class="text-center mb-4">
-                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-                             style="width: 60px; height: 60px; background: var(--gradient-secondary);">
-                            <i class="bi bi-star-fill text-white fs-4"></i>
-                        </div>
-                        <h5 class="fw-bold text-white">Write a Review</h5>
-                        <p class="text-white-50 small mb-0">Share your experience with other customers</p>
-                    </div>
-                    
-                    <form action="add_review.php" method="POST">
-                        <input type="hidden" name="pid" value="<?php echo $product['pid']; ?>">
-                        <div class="mb-3">
-                            <label class="form-label fw-medium text-white">Your Rating <span class="text-warning">*</span></label>
-                            <select name="rating" class="form-select" required style="border-radius: 15px;">
-                                <option value="">Select your rating</option>
-                                <option value="5">★★★★★ Excellent</option>
-                                <option value="4">★★★★☆ Good</option>
-                                <option value="3">★★★☆☆ Average</option>
-                                <option value="2">★★☆☆☆ Poor</option>
-                                <option value="1">★☆☆☆☆ Terrible</option>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-medium text-white">Your Review</label>
-                            <textarea name="review_text" class="form-control" rows="4" maxlength="500"
-                                placeholder="Share your honest experience with this product..."
-                                style="border-radius: 15px;"></textarea>
-                            <div class="form-text text-white-50">
-                                <i class="bi bi-info-circle me-1"></i>Optional - Maximum 500 characters
-                            </div>
-                        </div>
-                        <button type="submit" class="btn btn-gradient btn-modern w-100 py-3 mt-2">
-                            <i class="bi bi-send me-2"></i>Submit Review
-                        </button>
-                    </form>
-                </div>
-            <?php elseif ($user_reviewed): ?>
-                <div class="glass-card p-4 mb-4">
-                    <div class="text-center mb-4">
-                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-                             style="width: 60px; height: 60px; background: var(--gradient-success);">
-                            <i class="bi bi-check-circle-fill text-white fs-4"></i>
-                        </div>
-                        <h5 class="fw-bold text-white">Review Submitted</h5>
-                        <p class="text-white-50 small mb-0">Thank you for your valuable feedback!</p>
-                    </div>
-                    
-                    <div class="d-flex gap-2">
-                        <a href="#reviews" class="btn btn-light btn-modern flex-grow-1">
-                            <i class="bi bi-eye me-1"></i>View Your Review
-                        </a>
-                        <button type="button" class="btn btn-outline-light btn-modern"
-                            onclick="deleteReview('<?php echo $pid; ?>')" title="Delete to write new review">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </div>
-                    <div class="mt-3 small text-white-50 text-center">
-                        <i class="bi bi-info-circle me-1"></i>Delete your review to write a new one
-                    </div>
-                </div>
-            <?php elseif (!$user_can_review): ?>
-                <div class="glass-card p-4 mb-4">
-                    <div class="text-center mb-4">
-                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-                             style="width: 60px; height: 60px; background: var(--gradient-warning);">
-                            <i class="bi bi-info-circle-fill text-white fs-4"></i>
-                        </div>
-                        <h5 class="fw-bold text-white">Purchase Required</h5>
-                        <p class="text-white-50 small mb-0">Only verified purchasers can review this product</p>
-                    </div>
-                    
-                    <a href="products.php" class="btn btn-light btn-modern w-100">
-                        <i class="bi bi-grid me-1"></i>Browse More Products
-                    </a>
-                </div>
-            <?php endif; ?>
-        <?php endif; ?>
     </div>
-</div>
 
-<!-- Reviews Section -->
-<div class="row mt-5" id="reviews">
-    <div class="col-12">
-        <div class="review-section">
-            <div class="p-4">
-                <div class="row align-items-center mb-4">
-                    <div class="col-md-8">
-                        <h3 class="fw-bold mb-0">
-                            <i class="bi bi-chat-square-text-fill me-3" style="color: var(--gradient-primary);"></i>
-                            Customer Reviews
-                        </h3>
-                    </div>
-                    <div class="col-md-4 text-md-end">
-                        <span class="badge badge-modern badge-gradient fs-6 px-3 py-2">
-                            <?php echo $product['review_count'] ?: 0; ?> Reviews
-                        </span>
-                    </div>
-                </div>
-                
-                <?php if ($product['avg_rating']): ?>
-                    <div class="rating-summary mb-4">
+    <!-- Review Form Section -->
+    <?php if (isCustomer()): ?>
+        <div class="row">
+            <div class="col-12">
+                <?php if (!$user_reviewed && $user_can_review): ?>
+                    <div class="review-form-section" id="review-form">
                         <div class="row align-items-center">
-                            <div class="col-md-4 text-center">
-                                <div class="display-2 fw-bold mb-2"><?php echo number_format($product['avg_rating'], 1); ?></div>
-                                <div class="mb-2"><?php echo renderStars($product['avg_rating']); ?></div>
-                                <p class="mb-0">Average Rating</p>
-                            </div>
-                            <div class="col-md-8">
-                                <h5 class="fw-bold mb-3">Based on <?php echo $product['review_count']; ?> customer reviews</h5>
-                                <div class="d-flex align-items-center gap-3">
-                                    <i class="bi bi-award fs-2"></i>
-                                    <div>
-                                        <p class="mb-1 fw-semibold">Quality Guaranteed</p>
-                                        <p class="mb-0 small">Verified customer feedback</p>
-                                    </div>
+                            <div class="col-lg-3 text-center mb-4 mb-lg-0">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                                     style="width: 80px; height: 80px; background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px);">
+                                    <i class="bi bi-star-fill text-white fs-1"></i>
                                 </div>
+                                <h4 class="fw-bold text-white mb-2">Share Your Experience</h4>
+                                <p class="text-white-50 mb-0">Help other customers with your honest review</p>
                             </div>
-                        </div>
-                    </div>
-                <?php endif; ?>
-                
-                <?php if ($reviews && count($reviews) > 0): ?>
-                    <div class="row">
-                        <?php foreach ($reviews as $index => $review): ?>
-                            <div class="col-md-6 mb-4">
-                                <div class="review-card p-4 h-100">
-                                    <div class="d-flex align-items-start mb-3">
-                                        <div class="review-avatar me-3">
-                                            <?php echo strtoupper(substr($review['first_name'], 0, 1)); ?>
-                                        </div>
-                                        <div class="flex-grow-1">
-                                            <h6 class="fw-bold mb-1"><?php echo htmlspecialchars($review['first_name'] . ' ' . $review['last_name']); ?></h6>
-                                            <div class="d-flex align-items-center mb-2">
-                                                <div class="me-2"><?php echo renderStars($review['rating']); ?></div>
-                                                <span class="badge badge-modern bg-success text-white"><?php echo $review['rating']; ?>/5</span>
+                            
+                            <div class="col-lg-9">
+                                <form action="add_review.php" method="POST" class="row g-3">
+                                    <input type="hidden" name="pid" value="<?php echo $product['pid']; ?>">
+                                    
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium text-white mb-3">Your Rating <span class="text-warning">*</span></label>
+                                        <div class="star-rating-container">
+                                            <div class="star-rating" data-rating="0">
+                                                <i class="bi bi-star star" data-value="1"></i>
+                                                <i class="bi bi-star star" data-value="2"></i>
+                                                <i class="bi bi-star star" data-value="3"></i>
+                                                <i class="bi bi-star star" data-value="4"></i>
+                                                <i class="bi bi-star star" data-value="5"></i>
                                             </div>
-                                            <div class="d-flex align-items-center">
-                                                <span class="badge bg-success bg-opacity-10 text-success small">
-                                                    <i class="bi bi-check-circle-fill me-1"></i>Verified Purchase
-                                                </span>
-                                                <?php if (isLoggedIn() && isCustomer() && $review['customer_id'] === $_SESSION['user_id']): ?>
-                                                    <button type="button" class="btn btn-outline-danger btn-sm ms-auto"
-                                                        onclick="deleteReview('<?php echo $review['product_id']; ?>')"
-                                                        title="Delete your review">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                <?php endif; ?>
+                                            <input type="hidden" name="rating" id="rating-input" required>
+                                            <div class="rating-text mt-2 text-white-50 small">
+                                                <span id="rating-label">Click a star to rate</span>
                                             </div>
                                         </div>
                                     </div>
                                     
-                                    <?php if (!empty($review['comment'])): ?>
-                                        <div class="review-content p-3 rounded" style="background: #f8f9fa;">
-                                            <p class="mb-0"><?php echo nl2br(htmlspecialchars($review['comment'])); ?></p>
+                                    <div class="col-md-8">
+                                        <label class="form-label fw-medium text-white">Your Review</label>
+                                        <textarea name="review_text" class="form-control" rows="3" maxlength="500"
+                                            placeholder="Share your experience with this product..."></textarea>
+                                        <div class="form-text text-white-50">
+                                            <i class="bi bi-info-circle me-1"></i>Optional - Maximum 500 characters
                                         </div>
-                                    <?php endif; ?>
+                                    </div>
+                                    
+                                    <div class="col-12 text-center">
+                                        <button type="submit" class="btn btn-light btn-modern px-5 py-3">
+                                            <i class="bi bi-send me-2"></i>Submit Review
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                <?php elseif ($user_reviewed): ?>
+                    <div class="review-form-section">
+                        <div class="row align-items-center text-center">
+                            <div class="col-12">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4"
+                                     style="width: 80px; height: 80px; background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px);">
+                                    <i class="bi bi-check-circle-fill text-white fs-1"></i>
+                                </div>
+                                <h4 class="fw-bold text-white mb-3">Thank You for Your Review!</h4>
+                                <p class="text-white-50 mb-4">Your feedback helps other customers make informed decisions</p>
+                                
+                                <div class="d-flex gap-3 justify-content-center">
+                                    <a href="#reviews" class="btn btn-light btn-modern">
+                                        <i class="bi bi-eye me-2"></i>View Your Review
+                                    </a>
+                                    <button type="button" class="btn btn-outline-light btn-modern"
+                                        onclick="deleteReview('<?php echo $pid; ?>')" title="Delete to write new review">
+                                        <i class="bi bi-trash me-2"></i>Delete Review
+                                    </button>
+                                </div>
+                                <div class="mt-3 small text-white-50">
+                                    <i class="bi bi-info-circle me-1"></i>Delete your review to write a new one
                                 </div>
                             </div>
-                        <?php endforeach; ?>
-                    </div>
-                <?php else: ?>
-                    <div class="text-center py-5">
-                        <div class="mb-4">
-                            <i class="bi bi-chat-square-dots" style="font-size: 4rem; color: #dee2e6;"></i>
                         </div>
-                        <h4 class="text-muted mb-3">No reviews yet</h4>
-                        <p class="text-muted mb-4">Be the first to share your experience with this product!</p>
-                        <?php if (isCustomer() && $user_can_review && !$user_reviewed): ?>
-                            <a href="#review-form" class="btn btn-gradient btn-modern px-5 py-3">
-                                <i class="bi bi-pencil me-2"></i>Write First Review
-                            </a>
-                        <?php endif; ?>
+                    </div>
+                <?php elseif (!$user_can_review): ?>
+                    <div class="review-form-section">
+                        <div class="row align-items-center text-center">
+                            <div class="col-12">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4"
+                                     style="width: 80px; height: 80px; background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px);">
+                                    <i class="bi bi-shield-check text-white fs-1"></i>
+                                </div>
+                                <h4 class="fw-bold text-white mb-3">Purchase Required to Review</h4>
+                                <p class="text-white-50 mb-4">Only verified purchasers can review this product to ensure authentic feedback</p>
+                                
+                                <a href="products.php" class="btn btn-light btn-modern px-5">
+                                    <i class="bi bi-grid me-2"></i>Browse More Products
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 <?php endif; ?>
             </div>
         </div>
+    <?php endif; ?>
+
+    <!-- Reviews Section -->
+    <div class="row" id="reviews">
+        <div class="col-12">
+            <div class="review-section">
+                <div class="p-4">
+                    <div class="row align-items-center mb-4">
+                        <div class="col-md-8">
+                            <h3 class="fw-bold mb-0">
+                                <i class="bi bi-chat-square-text-fill me-3" style="color: #6366f1;"></i>
+                                Customer Reviews
+                            </h3>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <span class="badge badge-modern badge-gradient fs-6 px-3 py-2">
+                                <?php echo $product['review_count'] ?: 0; ?> Reviews
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <?php if ($product['avg_rating']): ?>
+                        <div class="rating-summary mb-4">
+                            <div class="row align-items-center">
+                                <div class="col-md-4 text-center">
+                                    <div class="display-2 fw-bold mb-2"><?php echo number_format($product['avg_rating'], 1); ?></div>
+                                    <div class="mb-2"><?php echo renderStars($product['avg_rating']); ?></div>
+                                    <p class="mb-0">Average Rating</p>
+                                </div>
+                                <div class="col-md-8">
+                                    <h5 class="fw-bold mb-3">Based on <?php echo $product['review_count']; ?> customer reviews</h5>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <i class="bi bi-award fs-2"></i>
+                                        <div>
+                                            <p class="mb-1 fw-semibold">Quality Guaranteed</p>
+                                            <p class="mb-0 small">Verified customer feedback</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    
+                    <?php if ($reviews && count($reviews) > 0): ?>
+                        <div class="row">
+                            <?php foreach ($reviews as $index => $review): ?>
+                                <div class="col-md-6 mb-4">
+                                    <div class="review-card p-4 h-100">
+                                        <div class="d-flex align-items-start mb-3">
+                                            <div class="review-avatar me-3">
+                                                <?php echo strtoupper(substr($review['first_name'], 0, 1)); ?>
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <h6 class="fw-bold mb-1"><?php echo htmlspecialchars($review['first_name'] . ' ' . $review['last_name']); ?></h6>
+                                                <div class="d-flex align-items-center mb-2">
+                                                    <div class="me-2"><?php echo renderStars($review['rating']); ?></div>
+                                                    <span class="badge badge-modern bg-success text-white"><?php echo $review['rating']; ?>/5</span>
+                                                </div>
+                                                <div class="d-flex align-items-center">
+                                                    <span class="badge bg-success bg-opacity-10 text-success small">
+                                                        <i class="bi bi-check-circle-fill me-1"></i>Verified Purchase
+                                                    </span>
+                                                    <?php if (isLoggedIn() && isCustomer() && $review['customer_id'] === $_SESSION['user_id']): ?>
+                                                        <button type="button" class="btn btn-outline-danger btn-sm ms-auto"
+                                                            onclick="deleteReview('<?php echo $review['product_id']; ?>')"
+                                                            title="Delete your review">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <?php if (!empty($review['comment'])): ?>
+                                            <div class="review-content p-3 rounded" style="background: #f8f9fa;">
+                                                <p class="mb-0"><?php echo nl2br(htmlspecialchars($review['comment'])); ?></p>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
+                        <div class="text-center py-5">
+                            <div class="mb-4">
+                                <i class="bi bi-chat-square-dots" style="font-size: 4rem; color: #dee2e6;"></i>
+                            </div>
+                            <h4 class="text-muted mb-3">No reviews yet</h4>
+                            <p class="text-muted mb-4">Be the first to share your experience with this product!</p>
+                            <?php if (isCustomer() && $user_can_review && !$user_reviewed): ?>
+                                <a href="#review-form" class="btn btn-gradient btn-modern px-5 py-3">
+                                    <i class="bi bi-pencil me-2"></i>Write First Review
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
 </div>
 
 <!-- Hidden form for deleting reviews -->
@@ -363,6 +383,70 @@ include 'header.php';
     function deleteReview(productId) {
         confirmDeleteReview(productId);
     }
+
+    // Modern Star Rating System
+    document.addEventListener('DOMContentLoaded', function() {
+        const starRating = document.querySelector('.star-rating');
+        const ratingInput = document.getElementById('rating-input');
+        const ratingLabel = document.getElementById('rating-label');
+        
+        if (starRating) {
+            const stars = starRating.querySelectorAll('.star');
+            let currentRating = 0;
+            
+            const ratingLabels = {
+                1: 'Terrible',
+                2: 'Poor', 
+                3: 'Average',
+                4: 'Good',
+                5: 'Excellent'
+            };
+            
+            stars.forEach((star, index) => {
+                // Hover effect
+                star.addEventListener('mouseenter', function() {
+                    highlightStars(index + 1, 'hover-active');
+                    const tempRating = index + 1;
+                    ratingLabel.textContent = `${tempRating} ${tempRating === 1 ? 'Star' : 'Stars'} - ${ratingLabels[tempRating]}`;
+                });
+                
+                // Click to select
+                star.addEventListener('click', function() {
+                    currentRating = index + 1;
+                    ratingInput.value = currentRating;
+                    highlightStars(currentRating, 'active');
+                    ratingLabel.textContent = `${currentRating} ${currentRating === 1 ? 'Star' : 'Stars'} - ${ratingLabels[currentRating]}`;
+                    ratingLabel.parentElement.classList.add('rated');
+                    
+                    // Add success animation
+                    star.style.animation = 'starGlow 0.3s ease-out';
+                    setTimeout(() => {
+                        star.style.animation = '';
+                    }, 300);
+                });
+            });
+            
+            // Reset on mouse leave
+            starRating.addEventListener('mouseleave', function() {
+                highlightStars(currentRating, 'active');
+                if (currentRating > 0) {
+                    ratingLabel.textContent = `${currentRating} ${currentRating === 1 ? 'Star' : 'Stars'} - ${ratingLabels[currentRating]}`;
+                } else {
+                    ratingLabel.textContent = 'Click a star to rate';
+                    ratingLabel.parentElement.classList.remove('rated');
+                }
+            });
+            
+            function highlightStars(rating, className) {
+                stars.forEach((star, index) => {
+                    star.classList.remove('active', 'hover-active');
+                    if (index < rating) {
+                        star.classList.add(className);
+                    }
+                });
+            }
+        }
+    });
 </script>
 
 <?php include 'footer.php'; ?>
