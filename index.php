@@ -65,246 +65,121 @@ function formatStatNumber($number) {
 }
 ?>
 
-<style>
-    :root {
-        --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        --gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-        --gradient-success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-        --shadow-soft: 0 8px 30px rgba(0,0,0,0.12);
-        --shadow-hover: 0 15px 40px rgba(0,0,0,0.15);
-        --border-radius: 16px;
-    }
-
-    .hero-section {
-        background: var(--gradient-primary);
-        border-radius: var(--border-radius);
-        position: relative;
-        overflow: hidden;
-        min-height: 500px;
-    }
-
-    .hero-section::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: url('https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80') center/cover;
-        opacity: 0.1;
-        z-index: 0;
-    }
-
-    .hero-content {
-        position: relative;
-        z-index: 2;
-    }
-
-    .btn-hero {
-        padding: 12px 30px;
-        border-radius: 50px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        transition: all 0.3s ease;
-        box-shadow: var(--shadow-soft);
-    }
-
-    .btn-hero:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-hover);
-    }
-
-    .feature-icon {
-        width: 60px;
-        height: 60px;
-        background: rgba(255,255,255,0.2);
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255,255,255,0.3);
-    }
-
-    .product-card {
-        border-radius: var(--border-radius);
-        transition: all 0.3s ease;
-        border: none;
-        overflow: hidden;
-        background: white;
-    }
-
-    .product-card:hover {
-        transform: translateY(-8px);
-        box-shadow: var(--shadow-hover);
-    }
-
-    .product-img {
-        height: 250px;
-        object-fit: cover;
-        transition: transform 0.3s ease;
-    }
-
-    .product-card:hover .product-img {
-        transform: scale(1.05);
-    }
-
-    .badge-modern {
-        padding: 8px 16px;
-        border-radius: 50px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-    }
-
-    .section-title {
-        position: relative;
-        display: inline-block;
-        margin-bottom: 3rem;
-    }
-
-    .section-title::after {
-        content: '';
-        position: absolute;
-        bottom: -10px;
-        left: 0;
-        width: 60px;
-        height: 4px;
-        background: var(--gradient-primary);
-        border-radius: 2px;
-    }
-
-    .stats-card {
-        background: var(--gradient-success);
-        border-radius: var(--border-radius);
-        color: white;
-        padding: 2rem;
-        text-align: center;
-        border: none;
-        box-shadow: var(--shadow-soft);
-    }
-
-    .cta-section {
-        background: var(--gradient-secondary);
-        border-radius: var(--border-radius);
-        color: white;
-        box-shadow: var(--shadow-soft);
-    }
-
-    .glass-card {
-        background: rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        border-radius: var(--border-radius);
-    }
-
-    .price-tag {
-        background: var(--gradient-primary);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        font-weight: 800;
-        font-size: 1.5rem;
-    }
-
-    .floating-badge {
-        position: absolute;
-        top: 15px;
-        right: 15px;
-        background: var(--gradient-secondary);
-        color: white;
-        border-radius: 50px;
-        padding: 5px 12px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        box-shadow: var(--shadow-soft);
-    }
-
-    @media (max-width: 768px) {
-        .hero-section {
-            min-height: 400px;
-        }
-        
-        .product-card {
-            margin-bottom: 2rem;
-        }
-    }
-</style>
+<!-- Include Homepage Specific Styles -->
+<link rel="stylesheet" href="css/homepage.css">
 
 <!-- Hero Section -->
 <div class="hero-section mb-5">
     <div class="container hero-content py-5">
         <div class="row align-items-center min-vh-50">
             <div class="col-lg-6 text-white text-center text-lg-start mb-5 mb-lg-0">
-                <h1 class="display-3 fw-bold mb-4 animate__animated animate__fadeInUp">
-                    Discover Amazing 
-                    <span style="background: linear-gradient(45deg, #ffd700, #ffed4e); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Products</span>
-                </h1>
-                <p class="lead mb-4 opacity-90">Shop from trusted sellers across multiple stores with our secure platform and exceptional customer service.</p>
+                <div class="mb-3">
+                    <span class="badge" style="background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.1) 100%); color: white; padding: 8px 20px; border-radius: 50px; font-weight: 600; letter-spacing: 0.5px;">
+                        <i class="bi bi-lightning-fill me-2"></i>Welcome to the Future of Shopping
+                    </span>
+                </div>
                 
-                <div class="d-flex flex-wrap gap-3 justify-content-center justify-content-lg-start mb-4">
+                <h1 class="hero-title animate__animated animate__fadeInUp">
+                    Discover Amazing 
+                    <span style="background: linear-gradient(45deg, #ffd700 0%, #ffed4e 50%, #fff176 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.3));">Products</span>
+                </h1>
+                
+                <p class="hero-subtitle animate__animated animate__fadeInUp animate__delay-1s">
+                    Experience next-generation e-commerce with our curated marketplace featuring trusted sellers, 
+                    premium products, and seamless shopping across multiple stores.
+                </p>
+                
+                <div class="d-flex flex-wrap gap-3 justify-content-center justify-content-lg-start mb-5 animate__animated animate__fadeInUp animate__delay-2s">
                     <a href="products.php" class="btn btn-light btn-hero">
-                        <i class="bi bi-bag me-2"></i>Shop Now
+                        <i class="bi bi-bag me-2"></i>Start Shopping
                     </a>
                     <a href="#featured-products" class="btn btn-outline-light btn-hero">
-                        <i class="bi bi-star me-2"></i>Featured Items
+                        <i class="bi bi-star me-2"></i>Explore Featured
                     </a>
                 </div>
 
-                <div class="row g-4 mt-3">
+                <div class="row g-4 mt-3 animate__animated animate__fadeInUp animate__delay-3s">
                     <div class="col-md-4">
-                        <div class="d-flex align-items-center justify-content-center justify-content-lg-start">
+                        <div class="feature-item d-flex align-items-center justify-content-center justify-content-lg-start">
                             <div class="feature-icon me-3">
-                                <i class="bi bi-truck fs-4"></i>
+                                <i class="bi bi-rocket-takeoff"></i>
                             </div>
                             <div>
-                                <div class="fw-bold">Fast Delivery</div>
-                                <small class="opacity-75">Within 24 hours</small>
+                                <div class="fw-bold fs-6">Lightning Fast</div>
+                                <small class="opacity-75">Instant delivery options</small>
                             </div>
                         </div>
                     </div>
                     <div class="col-md-4">
-                        <div class="d-flex align-items-center justify-content-center justify-content-lg-start">
+                        <div class="feature-item d-flex align-items-center justify-content-center justify-content-lg-start">
                             <div class="feature-icon me-3">
-                                <i class="bi bi-shield-check fs-4"></i>
+                                <i class="bi bi-shield-fill-check"></i>
                             </div>
                             <div>
-                                <div class="fw-bold">Secure Payment</div>
-                                <small class="opacity-75">100% Protected</small>
+                                <div class="fw-bold fs-6">Ultra Secure</div>
+                                <small class="opacity-75">Bank-level encryption</small>
                             </div>
                         </div>
                     </div>
                     <div class="col-md-4">
-                        <div class="d-flex align-items-center justify-content-center justify-content-lg-start">
+                        <div class="feature-item d-flex align-items-center justify-content-center justify-content-lg-start">
                             <div class="feature-icon me-3">
-                                <i class="bi bi-award fs-4"></i>
+                                <i class="bi bi-gem"></i>
                             </div>
                             <div>
-                                <div class="fw-bold">Top Quality</div>
-                                <small class="opacity-75">Verified products</small>
+                                <div class="fw-bold fs-6">Premium Quality</div>
+                                <small class="opacity-75">Handpicked products</small>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
             
-            <div class="col-lg-6">
+            <div class="col-lg-6 animate__animated animate__fadeInRight animate__delay-1s">
                 <div class="position-relative">
                     <div class="glass-card p-4">
                         <img src="https://images.unsplash.com/photo-1607082349566-187342175e2f?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" 
-                             class="img-fluid rounded-3 shadow-lg" 
-                             alt="Shopping Experience"
-                             style="border-radius: 12px;">
+                             class="img-fluid hero-image" 
+                             alt="Shopping Experience">
                         <div class="floating-badge">
-                            <i class="bi bi-fire me-1"></i>HOT DEALS
+                            <i class="bi bi-fire me-1"></i>Hot Deals
+                        </div>
+                        
+                        <!-- Floating stats -->
+                        <div class="position-absolute" style="bottom: 20px; left: 20px;">
+                            <div class="glass-card px-3 py-2" style="backdrop-filter: blur(25px); background: rgba(255,255,255,0.2);">
+                                <div class="d-flex align-items-center text-white">
+                                    <i class="bi bi-people-fill me-2 fs-5"></i>
+                                    <div>
+                                        <div class="fw-bold"><?php echo formatStatNumber($customer_count); ?></div>
+                                        <small style="font-size: 0.7rem; opacity: 0.8;">Happy Customers</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="position-absolute" style="top: 50%; right: -10px; transform: translateY(-50%);">
+                            <div class="glass-card px-3 py-2" style="backdrop-filter: blur(25px); background: rgba(255,255,255,0.2);">
+                                <div class="d-flex align-items-center text-white">
+                                    <i class="bi bi-star-fill me-2 fs-5 text-warning"></i>
+                                    <div>
+                                        <div class="fw-bold"><?php echo $avg_rating; ?></div>
+                                        <small style="font-size: 0.7rem; opacity: 0.8;">Rating</small>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
+                    
+                    <!-- Decorative elements -->
+                    <div class="position-absolute" style="top: -20px; left: -20px; width: 40px; height: 40px; background: linear-gradient(135deg, #ffd700, #ffed4e); border-radius: 50%; opacity: 0.7; animation: float 3s ease-in-out infinite;"></div>
+                    <div class="position-absolute" style="bottom: -15px; right: -15px; width: 60px; height: 60px; background: linear-gradient(135deg, #ff6b6b, #ee5a6f); border-radius: 30px; opacity: 0.6; animation: float 4s ease-in-out infinite reverse;"></div>
                 </div>
             </div>
         </div>
     </div>
 </div>
-
-<<!-- Featured Products Section -->
+<!-- Featured Products Section -->
 <section id="featured-products" class="py-5">
     <div class="container">
         <div class="text-center mb-5">
