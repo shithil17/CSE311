@@ -30,12 +30,68 @@ $existing_store = $stmt->fetch(PDO::FETCH_ASSOC);
 
 $message = '';
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $store_name = sanitize($_POST['store_name']);
+// Get approved warehouses
+$approved_warehouses_stmt = $pdo->prepare("
+    SELECT warehouse_id, phone, country, city, postal_code, area 
+    FROM WAREHOUSES 
+    WHERE is_approved = TRUE 
+    ORDER BY country, city, area
+");
+$approved_warehouses_stmt->execute();
+$approved_warehouses = $approved_warehouses_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    if (empty($store_name)) {
-        $message = showMessage('Store name is required.', 'danger');
+// Get current store warehouses if store exists
+$store_warehouses = [];
+if ($existing_store) {
+    $store_warehouses_stmt = $pdo->prepare("
+        SELECT w.warehouse_id, w.phone, w.country, w.city, w.postal_code, w.area
+        FROM STORE_WAREHOUSE sw
+        JOIN WAREHOUSES w ON sw.warehouse_id = w.warehouse_id
+        WHERE sw.store_id = ? AND w.is_approved = TRUE
+        ORDER BY w.country, w.city, w.area
+    ");
+    $store_warehouses_stmt->execute([$existing_store['store_id']]);
+    $store_warehouses = $store_warehouses_stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (isset($_POST['action']) && $_POST['action'] == 'manage_warehouses' && $existing_store) {
+        // Handle warehouse assignment/removal
+        $selected_warehouses = $_POST['warehouses'] ?? [];
+        
+        try {
+            // Start transaction
+            $pdo->beginTransaction();
+            
+            // Remove all current warehouse associations
+            $delete_stmt = $pdo->prepare("DELETE FROM STORE_WAREHOUSE WHERE store_id = ?");
+            $delete_stmt->execute([$existing_store['store_id']]);
+            
+            // Add selected warehouses
+            if (!empty($selected_warehouses)) {
+                $insert_stmt = $pdo->prepare("INSERT INTO STORE_WAREHOUSE (store_id, warehouse_id) VALUES (?, ?)");
+                foreach ($selected_warehouses as $warehouse_id) {
+                    $insert_stmt->execute([$existing_store['store_id'], $warehouse_id]);
+                }
+            }
+            
+            $pdo->commit();
+            $message = showMessage('Warehouse associations updated successfully!', 'success');
+            
+            // Refresh store warehouses
+            $store_warehouses_stmt->execute([$existing_store['store_id']]);
+            $store_warehouses = $store_warehouses_stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            $message = showMessage('Error updating warehouses: ' . $e->getMessage(), 'danger');
+        }
     } else {
+        $store_name = sanitize($_POST['store_name']);
+
+        if (empty($store_name)) {
+            $message = showMessage('Store name is required.', 'danger');
+        } else {
         if ($existing_store) {
             // Update existing store
             try {
@@ -73,6 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
         }
     }
+}
 }
 
 // Get store products if store exists
@@ -121,6 +178,9 @@ if ($existing_store) {
                                 </span>
                                 <span class="badge">
                                     <i class="bi bi-box-seam me-1"></i><?php echo count($products); ?> Products
+                                </span>
+                                <span class="badge">
+                                    <i class="bi bi-house-gear me-1"></i><?php echo count($store_warehouses); ?> Warehouses
                                 </span>
                                 <?php if ($existing_store['is_approved']): ?>
                                     <span class="badge" style="background-color: #28a745;">
@@ -212,6 +272,81 @@ if ($existing_store) {
                             <i class="bi bi-grid-3x3-gap me-2"></i>View All Products
                         </a>
                     </div>
+                <?php endif; ?>
+
+                <!-- Warehouse Information Section -->
+                <?php if (!empty($store_warehouses)): ?>
+                <div class="section-header mt-5 mb-4">
+                    <h4 style="color: #212529;"><i class="bi bi-house-gear me-2"></i>Associated Warehouses</h4>
+                    <div class="d-flex gap-2">
+                        <span class="badge badge-modern same-size-badge bg-success">
+                            <?php echo count($store_warehouses); ?> Active
+                        </span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#warehouseManagementModal">
+                            <i class="bi bi-gear me-1"></i>Manage
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="row g-4 mb-5">
+                    <?php foreach ($store_warehouses as $warehouse): ?>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="warehouse-info-card p-4 bg-white shadow-sm border" style="border-radius: 16px;">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="warehouse-icon me-3">
+                                        <i class="bi bi-buildings text-primary" style="font-size: 1.5rem;"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold mb-1" style="color: #212529;"><?php echo htmlspecialchars($warehouse['area'] ?: 'Warehouse'); ?></h6>
+                                        <span class="badge bg-success small">
+                                            <i class="bi bi-check-circle me-1"></i>Active
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                                <div class="warehouse-details">
+                                    <div class="detail-item mb-2">
+                                        <i class="bi bi-geo-alt text-muted me-2"></i>
+                                        <span class="text-muted">
+                                            <?php echo htmlspecialchars($warehouse['city'] . ', ' . $warehouse['country']); ?>
+                                            <?php if ($warehouse['postal_code']): ?>
+                                                <br><small class="ms-3"><?php echo htmlspecialchars($warehouse['postal_code']); ?></small>
+                                            <?php endif; ?>
+                                        </span>
+                                    </div>
+                                    
+                                    <?php if ($warehouse['phone']): ?>
+                                        <div class="detail-item">
+                                            <i class="bi bi-telephone text-muted me-2"></i>
+                                            <span class="text-muted"><?php echo htmlspecialchars($warehouse['phone']); ?></span>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php else: ?>
+                    <div class="section-header mt-5 mb-4">
+                        <h4 style="color: #212529;"><i class="bi bi-house-gear me-2"></i>Warehouse Management</h4>
+                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#warehouseManagementModal">
+                            <i class="bi bi-plus-circle me-2"></i>Add Warehouses
+                        </button>
+                    </div>
+                    
+                    <div class="alert alert-info mb-5" style="border-radius: 12px;">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-info-circle me-3"></i>
+                            <div>
+                                <strong>No Warehouses Associated</strong><br>
+                                Associate your store with approved warehouses to manage inventory and shipping locations. 
+                                Click "Add Warehouses" to get started.
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if ($products): ?>
                 <?php else: ?>
                     <div class="empty-state">
                         <div class="icon">
@@ -350,6 +485,129 @@ if ($existing_store) {
         </div>
     </div>
 </div>
+
+<!-- Warehouse Management Modal -->
+<?php if ($existing_store): ?>
+<div class="modal fade" id="warehouseManagementModal" tabindex="-1" aria-labelledby="warehouseManagementModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="border-radius: 16px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 16px 16px 0 0;">
+                <h5 class="modal-title text-white fw-bold" id="warehouseManagementModalLabel">
+                    <i class="bi bi-house-gear me-2"></i>Warehouse Management
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <?php if (empty($approved_warehouses)): ?>
+                    <div class="text-center py-4">
+                        <i class="bi bi-house-gear text-muted" style="font-size: 3rem;"></i>
+                        <h5 class="mt-3 mb-2">No Approved Warehouses Available</h5>
+                        <p class="text-muted">Contact your admin to approve warehouses before you can associate them with your store.</p>
+                    </div>
+                <?php else: ?>
+                    <form method="POST">
+                        <input type="hidden" name="action" value="manage_warehouses">
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold mb-3">
+                                <i class="bi bi-geo-alt me-2 text-primary"></i>Select Warehouses to Associate
+                            </label>
+                            <p class="text-muted small mb-3">Choose which approved warehouses you want to associate with your store for inventory management and shipping.</p>
+                            
+                            <div class="warehouse-list" style="max-height: 400px; overflow-y: auto;">
+                                <?php foreach ($approved_warehouses as $warehouse): ?>
+                                    <?php 
+                                    $is_selected = false;
+                                    foreach ($store_warehouses as $sw) {
+                                        if ($sw['warehouse_id'] == $warehouse['warehouse_id']) {
+                                            $is_selected = true;
+                                            break;
+                                        }
+                                    }
+                                    ?>
+                                    <div class="warehouse-item p-3 mb-3 border" style="border-radius: 12px;">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" 
+                                                   name="warehouses[]" 
+                                                   value="<?php echo $warehouse['warehouse_id']; ?>"
+                                                   id="warehouse_<?php echo $warehouse['warehouse_id']; ?>"
+                                                   <?php echo $is_selected ? 'checked' : ''; ?>>
+                                            <label class="form-check-label w-100" for="warehouse_<?php echo $warehouse['warehouse_id']; ?>">
+                                                <div class="d-flex justify-content-between align-items-start">
+                                                    <div class="flex-grow-1">
+                                                        <div class="fw-bold text-primary mb-1">
+                                                            <i class="bi bi-house-gear me-2"></i>
+                                                            <?php echo htmlspecialchars($warehouse['area'] ?: 'Warehouse'); ?>
+                                                        </div>
+                                                        <div class="text-muted small">
+                                                            <i class="bi bi-geo-alt me-1"></i>
+                                                            <?php echo htmlspecialchars($warehouse['city'] . ', ' . $warehouse['country']); ?>
+                                                            <?php if ($warehouse['postal_code']): ?>
+                                                                (<?php echo htmlspecialchars($warehouse['postal_code']); ?>)
+                                                            <?php endif; ?>
+                                                        </div>
+                                                        <?php if ($warehouse['phone']): ?>
+                                                            <div class="text-muted small mt-1">
+                                                                <i class="bi bi-telephone me-1"></i>
+                                                                <?php echo htmlspecialchars($warehouse['phone']); ?>
+                                                            </div>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                    <span class="badge bg-success ms-3">
+                                                        <i class="bi bi-check-circle me-1"></i>Approved
+                                                    </span>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                <i class="bi bi-x-circle me-2"></i>Cancel
+                            </button>
+                            <button type="submit" class="btn btn-primary px-4" style="border-radius: 8px;">
+                                <i class="bi bi-check2-circle me-2"></i>Update Warehouse Associations
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <?php if (!empty($store_warehouses)): ?>
+                        <hr class="my-4">
+                        <div>
+                            <h6 class="fw-bold mb-3 text-success">
+                                <i class="bi bi-check-circle-fill me-2"></i>
+                                Currently Associated Warehouses (<?php echo count($store_warehouses); ?>)
+                            </h6>
+                            <div class="row g-2">
+                                <?php foreach ($store_warehouses as $warehouse): ?>
+                                    <div class="col-md-6">
+                                        <div class="d-flex align-items-center p-3 bg-light" style="border-radius: 8px;">
+                                            <i class="bi bi-house-gear text-primary me-2"></i>
+                                            <div class="flex-grow-1">
+                                                <div class="fw-medium"><?php echo htmlspecialchars($warehouse['area'] ?: 'Warehouse'); ?></div>
+                                                <small class="text-muted">
+                                                    <?php echo htmlspecialchars($warehouse['city'] . ', ' . $warehouse['country']); ?>
+                                                </small>
+                                            </div>
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check me-1"></i>Active
+                                            </span>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 </div>
 
 <?php include 'footer.php'; ?>
