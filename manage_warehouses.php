@@ -182,26 +182,27 @@ include 'header.php';
                                             </td>
                                             <td>
                                                 <div class="btn-group" role="group">
-                                                    <?php if (!$warehouse['is_approved']): ?>
-                                                        <form method="POST" class="d-inline">
-                                                            <input type="hidden" name="warehouse_id" value="<?php echo $warehouse['warehouse_id']; ?>">
-                                                            <button type="submit" name="approve_warehouse" class="btn btn-sm btn-outline-success" title="Approve Warehouse">
-                                                                <i class="bi bi-check-circle"></i>
-                                                            </button>
-                                                        </form>
-                                                    <?php else: ?>
-                                                        <form method="POST" class="d-inline">
-                                                            <input type="hidden" name="warehouse_id" value="<?php echo $warehouse['warehouse_id']; ?>">
-                                                            <button type="submit" name="reject_warehouse" class="btn btn-sm btn-outline-warning" title="Revoke Approval">
-                                                                <i class="bi bi-x-circle"></i>
-                                                            </button>
-                                                        </form>
-                                                    <?php endif; ?>
-                                                    <button type="button" class="btn btn-sm btn-outline-danger" 
-                                                            data-bs-toggle="modal" 
-                                                            data-bs-target="#deleteModal<?php echo $warehouse['warehouse_id']; ?>" title="Delete Warehouse">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
+                                                                                                    <?php if (!$warehouse['is_approved']): ?>
+                                                                                                        <form method="POST" class="d-inline">
+                                                                                                            <input type="hidden" name="warehouse_id" value="<?php echo $warehouse['warehouse_id']; ?>">
+                                                                                                            <button type="submit" name="approve_warehouse" class="btn btn-sm btn-outline-success" title="Approve Warehouse" style="border-top-right-radius:0;border-bottom-right-radius:0;">
+                                                                                                                <i class="bi bi-check-circle"></i>
+                                                                                                            </button>
+                                                                                                        </form>
+                                                                                                    <?php else: ?>
+                                                                                                        <form method="POST" class="d-inline">
+                                                                                                            <input type="hidden" name="warehouse_id" value="<?php echo $warehouse['warehouse_id']; ?>">
+                                                                                                            <button type="submit" name="reject_warehouse" class="btn btn-sm btn-outline-warning" title="Revoke Approval" style="border-top-right-radius:0;border-bottom-right-radius:0;">
+                                                                                                                <i class="bi bi-x-circle"></i>
+                                                                                                            </button>
+                                                                                                        </form>
+                                                                                                    <?php endif; ?>
+                                                                                                    <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                                                                            data-bs-toggle="modal" 
+                                                                                                            data-bs-target="#deleteModal<?php echo $warehouse['warehouse_id']; ?>" title="Delete Warehouse"
+                                                                                                            style="border-top-left-radius:0;border-bottom-left-radius:0;">
+                                                                                                        <i class="bi bi-trash"></i>
+                                                                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>

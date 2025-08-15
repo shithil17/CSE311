@@ -52,6 +52,40 @@ $stmt = $pdo->prepare("
 $stmt->execute();
 $stores = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Get detailed store information for modals
+$storeDetails = [];
+$storeProducts = [];
+
+foreach ($stores as $store) {
+    // Get store details with additional info
+    $stmt = $pdo->prepare("
+        SELECT s.*, u.first_name, u.last_name, u.email, u.phone, u.country, u.city, 
+               sel.company_name, admin_u.first_name as approved_by_name
+        FROM STORE s
+        JOIN SELLER sel ON s.seller_id = sel.user_id
+        JOIN USERS u ON sel.user_id = u.user_id
+        LEFT JOIN ADMIN a ON s.approved_by = a.user_id
+        LEFT JOIN USERS admin_u ON a.user_id = admin_u.user_id
+        WHERE s.store_id = ?
+    ");
+    $stmt->execute([$store['store_id']]);
+    $storeDetails[$store['store_id']] = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+    // Get products for this store
+    $stmt = $pdo->prepare("
+        SELECT p.pid, p.p_name, p.description, p.price, p.stock, p.product_image,
+               COUNT(DISTINCT oi.order_id) as sales_count
+        FROM PRODUCT p
+        LEFT JOIN ORDER_ITEM oi ON p.pid = oi.pid
+        LEFT JOIN `ORDER` o ON oi.order_id = o.order_id AND o.status != 'incart'
+        WHERE p.store_id = ?
+        GROUP BY p.pid, p.p_name, p.description, p.price, p.stock, p.product_image
+        ORDER BY p.p_name ASC
+    ");
+    $stmt->execute([$store['store_id']]);
+    $storeProducts[$store['store_id']] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 $page_title = 'Manage Stores - ECommerce Store';
 include 'header.php';
 ?>
@@ -182,25 +216,31 @@ include 'header.php';
                                             </td>
                                             <td>
                                                 <div class="btn-group" role="group">
-                                                    <button type="button" class="btn btn-sm btn-outline-info" title="View Store">
+                                                    <button type="button" class="btn btn-sm btn-outline-info" title="View Store" 
+                                                            style="border-top-right-radius:0;border-bottom-right-radius:0;"
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#storeModal<?php echo $store['store_id']; ?>">
                                                         <i class="bi bi-eye"></i>
                                                     </button>
                                                     <?php if (!$store['is_approved']): ?>
                                                         <form method="POST" class="d-inline">
                                                             <input type="hidden" name="store_id" value="<?php echo $store['store_id']; ?>">
-                                                            <button type="submit" name="approve_store" class="btn btn-sm btn-outline-success" title="Approve Store">
+                                                            <button type="submit" name="approve_store" class="btn btn-sm btn-outline-success" title="Approve Store" style="border-radius:0;">
                                                                 <i class="bi bi-check-circle"></i>
                                                             </button>
                                                         </form>
                                                     <?php else: ?>
                                                         <form method="POST" class="d-inline">
                                                             <input type="hidden" name="store_id" value="<?php echo $store['store_id']; ?>">
-                                                            <button type="submit" name="reject_store" class="btn btn-sm btn-outline-danger" title="Revoke Approval">
+                                                            <button type="submit" name="reject_store" class="btn btn-sm btn-outline-danger" title="Revoke Approval" style="border-radius:0;">
                                                                 <i class="bi bi-x-circle"></i>
                                                             </button>
                                                         </form>
                                                     <?php endif; ?>
-                                                    <button type="button" class="btn btn-sm btn-outline-primary" title="View Products">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" title="View Products" 
+                                                            style="border-top-left-radius:0;border-bottom-left-radius:0;"
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#productsModal<?php echo $store['store_id']; ?>">
                                                         <i class="bi bi-box-seam"></i>
                                                     </button>
                                                 </div>
@@ -216,5 +256,177 @@ include 'header.php';
         </div>
     </div>
 </div>
+
+<!-- Store Details Modals -->
+<?php foreach ($stores as $store): ?>
+    <?php $details = $storeDetails[$store['store_id']]; ?>
+    <div class="modal fade" id="storeModal<?php echo $store['store_id']; ?>" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header text-white" style="background: var(--admin-gradient-secondary);">
+                    <h5 class="modal-title">
+                        <i class="bi bi-shop me-2"></i>Store Details
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <div class="card border-light">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-shop me-2"></i>Store Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Store ID:</strong> <code><?php echo htmlspecialchars($details['store_id']); ?></code></p>
+                                            <p><strong>Store Name:</strong> <?php echo htmlspecialchars($details['store_name']); ?></p>
+                                            <p><strong>Status:</strong> 
+                                                <?php if ($details['is_approved']): ?>
+                                                    <span class="badge bg-success">
+                                                        <i class="bi bi-check-circle me-1"></i>Approved
+                                                    </span>
+                                                    <?php if ($details['approved_by_name']): ?>
+                                                        <br><small class="text-muted">by <?php echo htmlspecialchars($details['approved_by_name']); ?></small>
+                                                    <?php endif; ?>
+                                                <?php else: ?>
+                                                    <span class="badge bg-warning">
+                                                        <i class="bi bi-clock me-1"></i>Pending Approval
+                                                    </span>
+                                                <?php endif; ?>
+                                            </p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>Products:</strong> <span class="badge bg-info rounded-pill"><?php echo $store['product_count']; ?></span></p>
+                                            <p><strong>Orders:</strong> <span class="badge bg-success rounded-pill"><?php echo $store['order_count']; ?></span></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-12">
+                            <div class="card border-light">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-person me-2"></i>Owner Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Owner:</strong> <?php echo htmlspecialchars($details['first_name'] . ' ' . $details['last_name']); ?></p>
+                                            <p><strong>Company:</strong> <?php echo htmlspecialchars($details['company_name'] ?: 'Not specified'); ?></p>
+                                            <p><strong>Email:</strong> <?php echo htmlspecialchars($details['email']); ?></p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>Phone:</strong> <?php echo $details['phone'] ? htmlspecialchars($details['phone']) : 'Not provided'; ?></p>
+                                            <p><strong>Location:</strong> 
+                                                <?php if ($details['city'] || $details['country']): ?>
+                                                    <?php echo htmlspecialchars(trim($details['city'] . ', ' . $details['country'], ', ')); ?>
+                                                <?php else: ?>
+                                                    Not provided
+                                                <?php endif; ?>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
+
+<!-- Store Products Modals -->
+<?php foreach ($stores as $store): ?>
+    <?php $products = $storeProducts[$store['store_id']]; ?>
+    <div class="modal fade" id="productsModal<?php echo $store['store_id']; ?>" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header text-white" style="background: var(--admin-gradient-primary);">
+                    <h5 class="modal-title">
+                        <i class="bi bi-box-seam me-2"></i>Products - <?php echo htmlspecialchars($store['store_name']); ?>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <?php if (empty($products)): ?>
+                        <div class="text-center py-4">
+                            <div class="admin-empty-state-icon mb-3" style="font-size: 3rem; color: #6c757d;">
+                                <i class="bi bi-box"></i>
+                            </div>
+                            <h5 class="text-muted">No Products Found</h5>
+                            <p class="text-muted">This store hasn't added any products yet.</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Image</th>
+                                        <th>Product Name</th>
+                                        <th>Description</th>
+                                        <th>Price</th>
+                                        <th>Stock</th>
+                                        <th>Sales</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($products as $product): ?>
+                                        <tr>
+                                            <td>
+                                                <?php if ($product['product_image']): ?>
+                                                    <img src="<?php echo displayImage($product['product_image']); ?>" 
+                                                         alt="Product" class="rounded" 
+                                                         style="width: 50px; height: 50px; object-fit: cover;">
+                                                <?php else: ?>
+                                                    <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                                                         style="width: 50px; height: 50px;">
+                                                        <i class="bi bi-image text-muted"></i>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <strong><?php echo htmlspecialchars($product['p_name']); ?></strong><br>
+                                                <small class="text-muted"><?php echo htmlspecialchars($product['pid']); ?></small>
+                                            </td>
+                                            <td>
+                                                <?php if ($product['description']): ?>
+                                                    <?php echo htmlspecialchars(substr($product['description'], 0, 100)) . (strlen($product['description']) > 100 ? '...' : ''); ?>
+                                                <?php else: ?>
+                                                    <span class="text-muted">No description</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold text-success">$<?php echo number_format($product['price'], 2); ?></span>
+                                            </td>
+                                            <td>
+                                                <?php if ($product['stock'] > 0): ?>
+                                                    <span class="badge bg-success"><?php echo $product['stock']; ?> in stock</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-danger">Out of stock</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info rounded-pill"><?php echo $product['sales_count']; ?></span>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
 
 <?php include 'footer.php'; ?>

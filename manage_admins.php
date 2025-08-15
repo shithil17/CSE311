@@ -201,30 +201,33 @@ include 'header.php';
                                                     <div class="btn-group" role="group">
                                                         <!-- Change Level -->
                                                         <div class="dropdown">
-                                                            <button class="btn btn-sm btn-outline-primary dropdown-toggle" 
-                                                                    type="button" data-bs-toggle="dropdown">
-                                                                <i class="bi bi-gear"></i>
-                                                            </button>
-                                                            <ul class="dropdown-menu">
-                                                                <li>
-                                                                    <form method="POST" class="dropdown-item-form">
-                                                                        <input type="hidden" name="admin_id" value="<?php echo $admin['user_id']; ?>">
-                                                                        <input type="hidden" name="new_level" value="<?php echo $admin['admin_level'] === 'super_admin' ? 'admin' : 'super_admin'; ?>">
-                                                                        <button type="submit" name="change_level" class="dropdown-item">
-                                                                            <i class="bi bi-arrow-up-down me-2"></i>
-                                                                            Make <?php echo $admin['admin_level'] === 'super_admin' ? 'Normal Admin' : 'Super Admin'; ?>
-                                                                        </button>
-                                                                    </form>
-                                                                </li>
-                                                            </ul>
-                                                        </div>
-                                                        
-                                                        <!-- Delete -->
-                                                        <button type="button" class="btn btn-sm btn-outline-danger" 
-                                                                data-bs-toggle="modal" 
-                                                                data-bs-target="#deleteModal<?php echo $admin['user_id']; ?>">
-                                                            <i class="bi bi-trash"></i>
-                                                        </button>
+                                                            <div class="btn-group" role="group" style="overflow:visible;">
+                                                                <div class="dropdown">
+                                                                    <button class="btn btn-sm btn-outline-primary dropdown-toggle" 
+                                                                            type="button" data-bs-toggle="dropdown"
+                                                                            style="border-top-right-radius:0;border-bottom-right-radius:0;">
+                                                                        <i class="bi bi-gear"></i>
+                                                                    </button>
+                                                                    <ul class="dropdown-menu">
+                                                                        <li>
+                                                                            <form method="POST" class="dropdown-item-form">
+                                                                                <input type="hidden" name="admin_id" value="<?php echo $admin['user_id']; ?>">
+                                                                                <input type="hidden" name="new_level" value="<?php echo $admin['admin_level'] === 'super_admin' ? 'admin' : 'super_admin'; ?>">
+                                                                                <button type="submit" name="change_level" class="dropdown-item">
+                                                                                    <i class="bi bi-arrow-up-down me-2"></i>
+                                                                                    Make <?php echo $admin['admin_level'] === 'super_admin' ? 'Normal Admin' : 'Super Admin'; ?>
+                                                                                </button>
+                                                                            </form>
+                                                                        </li>
+                                                                    </ul>
+                                                                </div>
+                                                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                                        data-bs-toggle="modal" 
+                                                                        data-bs-target="#deleteModal<?php echo $admin['user_id']; ?>"
+                                                                        style="border-top-left-radius:0;border-bottom-left-radius:0;">
+                                                                    <i class="bi bi-trash"></i>
+                                                                </button>
+                                                            </div>
                                                     </div>
                                                     
                                                     <!-- Delete Confirmation Modal -->

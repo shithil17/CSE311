@@ -189,27 +189,24 @@ include 'header.php';
                                             </td>
                                             <td>
                                                 <div class="btn-group" role="group">
-                                                    <button type="button" class="btn btn-sm btn-outline-info" title="View Details">
-                                                        <i class="bi bi-eye"></i>
-                                                    </button>
-                                                    <?php if (!$seller['is_approved']): ?>
-                                                        <form method="POST" class="d-inline">
-                                                            <input type="hidden" name="seller_id" value="<?php echo $seller['user_id']; ?>">
-                                                            <button type="submit" name="approve_seller" class="btn btn-sm btn-outline-success" title="Approve Seller">
-                                                                <i class="bi bi-check-circle"></i>
-                                                            </button>
-                                                        </form>
-                                                    <?php else: ?>
-                                                        <form method="POST" class="d-inline">
-                                                            <input type="hidden" name="seller_id" value="<?php echo $seller['user_id']; ?>">
-                                                            <button type="submit" name="reject_seller" class="btn btn-sm btn-outline-danger" title="Revoke Approval">
-                                                                <i class="bi bi-x-circle"></i>
-                                                            </button>
-                                                        </form>
-                                                    <?php endif; ?>
-                                                    <button type="button" class="btn btn-sm btn-outline-warning" title="Send Message">
-                                                        <i class="bi bi-envelope"></i>
-                                                    </button>
+                                                                                                    <button type="button" class="btn btn-sm btn-outline-info" title="View Details" style="border-top-right-radius:0;border-bottom-right-radius:0;">
+                                                                                                        <i class="bi bi-eye"></i>
+                                                                                                    </button>
+                                                                                                    <?php if (!$seller['is_approved']): ?>
+                                                                                                        <form method="POST" class="d-inline">
+                                                                                                            <input type="hidden" name="seller_id" value="<?php echo $seller['user_id']; ?>">
+                                                                                                            <button type="submit" name="approve_seller" class="btn btn-sm btn-outline-success" title="Approve Seller" style="border-top-left-radius:0;border-bottom-left-radius:0;">
+                                                                                                                <i class="bi bi-check-circle"></i>
+                                                                                                            </button>
+                                                                                                        </form>
+                                                                                                    <?php else: ?>
+                                                                                                        <form method="POST" class="d-inline">
+                                                                                                            <input type="hidden" name="seller_id" value="<?php echo $seller['user_id']; ?>">
+                                                                                                            <button type="submit" name="reject_seller" class="btn btn-sm btn-outline-danger" title="Revoke Approval" style="border-top-left-radius:0;border-bottom-left-radius:0;">
+                                                                                                                <i class="bi bi-x-circle"></i>
+                                                                                                            </button>
+                                                                                                        </form>
+                                                                                                    <?php endif; ?>
                                                 </div>
                                             </td>
                                         </tr>
