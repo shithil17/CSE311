@@ -278,7 +278,7 @@ if ($existing_store) {
                 <?php if (!empty($store_warehouses)): ?>
                 <div class="section-header mt-5 mb-4">
                     <h4 style="color: #212529;"><i class="bi bi-house-gear me-2"></i>Associated Warehouses</h4>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex gap-2 align-items-center">
                         <span class="badge badge-modern same-size-badge bg-success">
                             <?php echo count($store_warehouses); ?> Active
                         </span>
@@ -291,34 +291,52 @@ if ($existing_store) {
                 <div class="row g-4 mb-5">
                     <?php foreach ($store_warehouses as $warehouse): ?>
                         <div class="col-md-6 col-lg-4">
-                            <div class="warehouse-info-card p-4 bg-white shadow-sm border" style="border-radius: 16px;">
-                                <div class="d-flex align-items-center mb-3">
-                                    <div class="warehouse-icon me-3">
-                                        <i class="bi bi-buildings text-primary" style="font-size: 1.5rem;"></i>
+                            <div class="warehouse-info-card p-4 bg-white shadow-sm border h-100" style="border-radius: 16px;">
+                                <!-- Header Section -->
+                                <div class="d-flex align-items-start justify-content-between mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="warehouse-icon me-3">
+                                            <i class="bi bi-buildings text-primary" style="font-size: 1.5rem;"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="fw-bold mb-0" style="color: #212529;"><?php echo htmlspecialchars($warehouse['area'] ?: 'Warehouse'); ?></h6>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h6 class="fw-bold mb-1" style="color: #212529;"><?php echo htmlspecialchars($warehouse['area'] ?: 'Warehouse'); ?></h6>
-                                        <span class="badge bg-success small">
-                                            <i class="bi bi-check-circle me-1"></i>Active
-                                        </span>
-                                    </div>
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle me-1"></i>Active
+                                    </span>
                                 </div>
                                 
+                                <!-- Details Section -->
                                 <div class="warehouse-details">
-                                    <div class="detail-item mb-2">
-                                        <i class="bi bi-geo-alt text-muted me-2"></i>
-                                        <span class="text-muted">
-                                            <?php echo htmlspecialchars($warehouse['city'] . ', ' . $warehouse['country']); ?>
-                                            <?php if ($warehouse['postal_code']): ?>
-                                                <br><small class="ms-3"><?php echo htmlspecialchars($warehouse['postal_code']); ?></small>
-                                            <?php endif; ?>
-                                        </span>
+                                    <div class="detail-row d-flex align-items-start mb-3">
+                                        <div class="detail-icon">
+                                            <i class="bi bi-geo-alt text-primary me-3" style="font-size: 1.1rem; margin-top: 2px;"></i>
+                                        </div>
+                                        <div class="detail-content flex-grow-1">
+                                            <div class="fw-medium text-dark mb-1">Location</div>
+                                            <div class="text-muted small">
+                                                <?php echo htmlspecialchars($warehouse['city'] . ', ' . $warehouse['country']); ?>
+                                                <?php if ($warehouse['postal_code']): ?>
+                                                    <br><span class="text-primary"><?php echo htmlspecialchars($warehouse['postal_code']); ?></span>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
                                     </div>
                                     
                                     <?php if ($warehouse['phone']): ?>
-                                        <div class="detail-item">
-                                            <i class="bi bi-telephone text-muted me-2"></i>
-                                            <span class="text-muted"><?php echo htmlspecialchars($warehouse['phone']); ?></span>
+                                        <div class="detail-row d-flex align-items-start">
+                                            <div class="detail-icon">
+                                                <i class="bi bi-telephone text-primary me-3" style="font-size: 1.1rem; margin-top: 2px;"></i>
+                                            </div>
+                                            <div class="detail-content flex-grow-1">
+                                                <div class="fw-medium text-dark mb-1">Contact</div>
+                                                <div class="text-muted small">
+                                                    <a href="tel:<?php echo htmlspecialchars($warehouse['phone']); ?>" class="text-decoration-none text-primary">
+                                                        <?php echo htmlspecialchars($warehouse['phone']); ?>
+                                                    </a>
+                                                </div>
+                                            </div>
                                         </div>
                                     <?php endif; ?>
                                 </div>
