@@ -18,7 +18,13 @@ $pdo = getDBConnection();
 $seller_id = $_SESSION['user_id'];
 
 // Check if seller already has a store
-$stmt = $pdo->prepare("SELECT * FROM STORE WHERE seller_id = ?");
+$stmt = $pdo->prepare("
+    SELECT s.*, u.first_name as approved_by_name 
+    FROM STORE s 
+    LEFT JOIN ADMIN a ON s.approved_by = a.user_id
+    LEFT JOIN USERS u ON a.user_id = u.user_id
+    WHERE s.seller_id = ?
+");
 $stmt->execute([$seller_id]);
 $existing_store = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -86,6 +92,20 @@ if ($existing_store) {
 ?>
 
 <div class="container-fluid">
+    <?php if ($existing_store && !$existing_store['is_approved']): ?>
+        <div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-exclamation-triangle-fill me-3 fs-4"></i>
+                <div>
+                    <strong>Store Pending Approval</strong><br>
+                    Your store "<?php echo htmlspecialchars($existing_store['store_name']); ?>" is waiting for admin approval. 
+                    You cannot add products until your store is approved by an administrator.
+                </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php endif; ?>
+    
     <div class="row">
         <div class="col-lg-8">
             <?php if ($existing_store): ?>
@@ -102,9 +122,15 @@ if ($existing_store) {
                                 <span class="badge">
                                     <i class="bi bi-box-seam me-1"></i><?php echo count($products); ?> Products
                                 </span>
-                                <span class="badge">
-                                    <i class="bi bi-check-circle me-1"></i>Active Store
-                                </span>
+                                <?php if ($existing_store['is_approved']): ?>
+                                    <span class="badge" style="background-color: #28a745;">
+                                        <i class="bi bi-check-circle me-1"></i>Store Approved
+                                    </span>
+                                <?php else: ?>
+                                    <span class="badge" style="background-color: #ffc107; color: #000;">
+                                        <i class="bi bi-clock me-1"></i>Pending Approval
+                                    </span>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div>
@@ -118,9 +144,15 @@ if ($existing_store) {
                 <div class="section-header">
                     <h4><i class="bi bi-grid me-2"></i>My Products</h4>
                     <div class="d-flex gap-2 flex-wrap">
-                        <a href="add_product.php" class="btn btn-gradient-primary btn-modern">
-                            <i class="bi bi-plus-circle me-2"></i>Add Product
-                        </a>
+                        <?php if ($existing_store['is_approved']): ?>
+                            <a href="add_product.php" class="btn btn-gradient-primary btn-modern">
+                                <i class="bi bi-plus-circle me-2"></i>Add Product
+                            </a>
+                        <?php else: ?>
+                            <button class="btn btn-gradient-primary btn-modern" disabled title="Store must be approved to add products">
+                                <i class="bi bi-plus-circle me-2"></i>Add Product
+                            </button>
+                        <?php endif; ?>
                         <a href="seller_orders.php" class="btn btn-gradient-success btn-modern">
                             <i class="bi bi-box-seam me-2"></i>Orders
                         </a>
@@ -185,11 +217,20 @@ if ($existing_store) {
                         <div class="icon">
                             <i class="bi bi-box-seam"></i>
                         </div>
-                        <h4 class="fw-bold mb-3">No Products Yet</h4>
-                        <p class="text-muted mb-4">Start building your store by adding your first product!</p>
-                        <a href="add_product.php" class="btn btn-gradient-primary btn-modern btn-lg">
-                            <i class="bi bi-plus-circle me-2"></i>Add Your First Product
-                        </a>
+                        <?php if ($existing_store['is_approved']): ?>
+                            <h4 class="fw-bold mb-3">No Products Yet</h4>
+                            <p class="text-muted mb-4">Start building your store by adding your first product!</p>
+                            <a href="add_product.php" class="btn btn-gradient-primary btn-modern btn-lg">
+                                <i class="bi bi-plus-circle me-2"></i>Add Your First Product
+                            </a>
+                        <?php else: ?>
+                            <h4 class="fw-bold mb-3">Store Pending Approval</h4>
+                            <p class="text-muted mb-4">Your store is waiting for admin approval. You'll be able to add products once it's approved.</p>
+                            <div class="alert alert-warning">
+                                <i class="bi bi-clock me-2"></i>
+                                <strong>Status:</strong> Pending approval by admin
+                            </div>
+                        <?php endif; ?>
                     </div>
                 <?php endif; ?>
             <?php else: ?>
@@ -251,12 +292,24 @@ if ($existing_store) {
                                 <span class="fw-medium">Store ID:</span>
                                 <span class="badge badge-modern bg-secondary"><?php echo $existing_store['store_id']; ?></span>
                             </div>
-                            <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="fw-medium">Status:</span>
-                                <span class="badge badge-modern badge-gradient-success">
-                                    <i class="bi bi-check-circle me-1"></i>Active
-                                </span>
+                                <?php if ($existing_store['is_approved']): ?>
+                                    <span class="badge badge-modern badge-gradient-success">
+                                        <i class="bi bi-check-circle me-1"></i>Approved
+                                    </span>
+                                <?php else: ?>
+                                    <span class="badge badge-modern" style="background-color: #ffc107; color: #000;">
+                                        <i class="bi bi-clock me-1"></i>Pending Approval
+                                    </span>
+                                <?php endif; ?>
                             </div>
+                            <?php if ($existing_store['is_approved'] && $existing_store['approved_by_name']): ?>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-medium">Approved by:</span>
+                                    <span class="text-muted small"><?php echo htmlspecialchars($existing_store['approved_by_name']); ?></span>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -269,12 +322,21 @@ if ($existing_store) {
                     </div>
                     <div class="quick-actions">
                         <div class="d-grid gap-3">
-                            <a href="add_product.php" class="btn btn-gradient-success">
-                                <i class="bi bi-plus-circle me-2"></i>Add New Product
-                            </a>
-                            <a href="seller_products.php" class="btn btn-gradient-primary">
-                                <i class="bi bi-grid me-2"></i>Manage Products
-                            </a>
+                            <?php if ($existing_store['is_approved']): ?>
+                                <a href="add_product.php" class="btn btn-gradient-success">
+                                    <i class="bi bi-plus-circle me-2"></i>Add New Product
+                                </a>
+                                <a href="seller_products.php" class="btn btn-gradient-primary">
+                                    <i class="bi bi-grid me-2"></i>Manage Products
+                                </a>
+                            <?php else: ?>
+                                <button class="btn btn-gradient-success" disabled title="Store must be approved first">
+                                    <i class="bi bi-plus-circle me-2"></i>Add New Product
+                                </button>
+                                <button class="btn btn-gradient-primary" disabled title="Store must be approved first">
+                                    <i class="bi bi-grid me-2"></i>Manage Products
+                                </button>
+                            <?php endif; ?>
                             <a href="seller_orders.php" class="btn btn-gradient-warning">
                                 <i class="bi bi-box-seam me-2"></i>Manage Orders
                             </a>
@@ -287,6 +349,7 @@ if ($existing_store) {
             <?php endif; ?>
         </div>
     </div>
+</div>
 </div>
 
 <?php include 'footer.php'; ?>

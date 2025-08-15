@@ -16,6 +16,12 @@ if (!$store) {
     redirect('create_store.php');
 }
 
+// Check if store is approved
+if (!$store['is_approved']) {
+    $_SESSION['error'] = "Your store must be approved by an admin before you can add products. Please wait for approval.";
+    redirect('create_store.php');
+}
+
 $message = '';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
