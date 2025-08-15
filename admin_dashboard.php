@@ -127,12 +127,6 @@ include 'header.php';
                     
                     <?php if (isSuperAdmin()): ?>
                         <!-- Super Admin Only -->
-                        <a href="manage_users.php" class="list-group-item list-group-item-action">
-                            <i class="bi bi-people me-2"></i>Manage Users
-                        </a>
-                        <a href="manage_products.php" class="list-group-item list-group-item-action">
-                            <i class="bi bi-box-seam me-2"></i>Manage Products
-                        </a>
                         <a href="add_admin.php" class="list-group-item list-group-item-action">
                             <i class="bi bi-person-plus-fill me-2"></i>Add Admin
                         </a>
@@ -447,15 +441,6 @@ include 'header.php';
                 
                 <?php if (isSuperAdmin()): ?>
                     <!-- Super Admin Actions -->
-                    <div class="col-lg-3 col-md-6">
-                        <a href="manage_users.php" class="admin-quick-action-btn admin-btn-users">
-                            <div class="admin-stat-icon mb-3" style="background: rgba(255,255,255,0.2);">
-                                <i class="bi bi-people"></i>
-                            </div>
-                            <h6 class="fw-bold mb-2">Manage Users</h6>
-                            <small class="opacity-90"><?php echo $stats['total_users']; ?> total users</small>
-                        </a>
-                    </div>
                     <div class="col-lg-3 col-md-6">
                         <a href="manage_products.php" class="admin-quick-action-btn admin-btn-products">
                             <div class="admin-stat-icon mb-3" style="background: rgba(255,255,255,0.2);">

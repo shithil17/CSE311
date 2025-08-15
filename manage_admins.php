@@ -80,12 +80,6 @@ include 'header.php';
                     <a href="admin_dashboard.php" class="list-group-item list-group-item-action">
                         <i class="bi bi-speedometer2 me-2"></i>Dashboard
                     </a>
-                    <a href="manage_users.php" class="list-group-item list-group-item-action">
-                        <i class="bi bi-people me-2"></i>Manage Users
-                    </a>
-                    <a href="manage_products.php" class="list-group-item list-group-item-action">
-                        <i class="bi bi-box-seam me-2"></i>Manage Products
-                    </a>
                     <a href="add_admin.php" class="list-group-item list-group-item-action">
                         <i class="bi bi-person-plus-fill me-2"></i>Add Admin
                     </a>

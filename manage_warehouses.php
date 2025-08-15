@@ -85,12 +85,6 @@ include 'header.php';
                     </a>
                     
                     <?php if (isSuperAdmin()): ?>
-                        <a href="manage_users.php" class="list-group-item list-group-item-action">
-                            <i class="bi bi-people me-2"></i>Manage Users
-                        </a>
-                        <a href="manage_products.php" class="list-group-item list-group-item-action">
-                            <i class="bi bi-box-seam me-2"></i>Manage Products
-                        </a>
                         <a href="add_admin.php" class="list-group-item list-group-item-action">
                             <i class="bi bi-person-plus-fill me-2"></i>Add Admin
                         </a>
@@ -209,43 +203,6 @@ include 'header.php';
                                                         <i class="bi bi-trash"></i>
                                                     </button>
                                                 </div>
-                                                
-                                                <!-- Delete Confirmation Modal -->
-                                                <div class="modal fade" id="deleteModal<?php echo $warehouse['warehouse_id']; ?>" tabindex="-1">
-                                                    <div class="modal-dialog">
-                                                        <div class="modal-content">
-                                                            <div class="modal-header bg-danger text-white">
-                                                                <h5 class="modal-title">
-                                                                    <i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion
-                                                                </h5>
-                                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                                                            </div>
-                                                            <div class="modal-body">
-                                                                <p>Are you sure you want to delete this warehouse?</p>
-                                                                <div class="alert alert-warning">
-                                                                    <strong>ID:</strong> <?php echo htmlspecialchars($warehouse['warehouse_id']); ?><br>
-                                                                    <strong>Location:</strong> <?php echo htmlspecialchars($warehouse['city'] . ', ' . $warehouse['country']); ?><br>
-                                                                    <?php if ($warehouse['area']): ?>
-                                                                        <strong>Area:</strong> <?php echo htmlspecialchars($warehouse['area']); ?>
-                                                                    <?php endif; ?>
-                                                                </div>
-                                                                <p class="text-danger mb-0">
-                                                                    <i class="bi bi-exclamation-triangle me-1"></i>
-                                                                    This action cannot be undone!
-                                                                </p>
-                                                            </div>
-                                                            <div class="modal-footer">
-                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                                                <form method="POST" class="d-inline">
-                                                                    <input type="hidden" name="warehouse_id" value="<?php echo $warehouse['warehouse_id']; ?>">
-                                                                    <button type="submit" name="delete_warehouse" class="btn btn-danger">
-                                                                        <i class="bi bi-trash me-2"></i>Delete Warehouse
-                                                                    </button>
-                                                                </form>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -258,6 +215,45 @@ include 'header.php';
         </div>
     </div>
 </div>
+
+<!-- Delete Confirmation Modals -->
+<?php foreach ($warehouses as $warehouse): ?>
+    <div class="modal fade" id="deleteModal<?php echo $warehouse['warehouse_id']; ?>" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete this warehouse?</p>
+                    <div class="alert alert-warning">
+                        <strong>ID:</strong> <?php echo htmlspecialchars($warehouse['warehouse_id']); ?><br>
+                        <strong>Location:</strong> <?php echo htmlspecialchars($warehouse['city'] . ', ' . $warehouse['country']); ?><br>
+                        <?php if ($warehouse['area']): ?>
+                            <strong>Area:</strong> <?php echo htmlspecialchars($warehouse['area']); ?>
+                        <?php endif; ?>
+                    </div>
+                    <p class="text-danger mb-0">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        This action cannot be undone!
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" class="d-inline">
+                        <input type="hidden" name="warehouse_id" value="<?php echo $warehouse['warehouse_id']; ?>">
+                        <button type="submit" name="delete_warehouse" class="btn btn-danger">
+                            <i class="bi bi-trash me-2"></i>Delete Warehouse
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
 
 <!-- Add Warehouse Modal -->
 <div class="modal fade" id="addWarehouseModal" tabindex="-1">

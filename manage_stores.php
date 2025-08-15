@@ -72,12 +72,6 @@ include 'header.php';
                     </a>
                     
                     <?php if (isSuperAdmin()): ?>
-                        <a href="manage_users.php" class="list-group-item list-group-item-action">
-                            <i class="bi bi-people me-2"></i>Manage Users
-                        </a>
-                        <a href="manage_products.php" class="list-group-item list-group-item-action">
-                            <i class="bi bi-box-seam me-2"></i>Manage Products
-                        </a>
                         <a href="add_admin.php" class="list-group-item list-group-item-action">
                             <i class="bi bi-person-plus-fill me-2"></i>Add Admin
                         </a>
