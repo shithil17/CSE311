@@ -81,6 +81,14 @@ require_once 'functions.php';
                                 </a>
                             </li>
                         <?php endif; ?>
+                        <?php if (isAdmin()): ?>
+                            <li class="nav-item mx-1">
+                                <a class="nav-link d-flex align-items-center" href="admin_dashboard.php">
+                                    <i class="bi bi-gear-fill me-1"></i>
+                                    <span>Admin Panel</span>
+                                </a>
+                            </li>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </ul>
 
@@ -97,6 +105,10 @@ require_once 'functions.php';
                                         if ($userInfo['points'] > 0): ?>
                                             <span class="badge bg-warning text-dark ms-2"><?php echo $userInfo['points']; ?> pts</span>
                                         <?php endif; ?>
+                                    <?php elseif (isAdmin()): ?>
+                                        <span class="badge bg-<?php echo isSuperAdmin() ? 'danger' : 'warning'; ?> ms-2">
+                                            <?php echo isSuperAdmin() ? 'Super Admin' : 'Admin'; ?>
+                                        </span>
                                     <?php endif; ?>
                                 </div>
                             </a>
@@ -104,6 +116,12 @@ require_once 'functions.php';
                                 <li><a class="dropdown-item" href="profile.php"><i class="bi bi-person me-2"></i>Profile</a></li>
                                 <?php if (isSeller()): ?>
                                     <li><a class="dropdown-item" href="create_store.php"><i class="bi bi-shop me-2"></i>My Store</a></li>
+                                <?php elseif (isAdmin()): ?>
+                                    <li><a class="dropdown-item" href="admin_dashboard.php"><i class="bi bi-gear me-2"></i>Admin Dashboard</a></li>
+                                    <?php if (isSuperAdmin()): ?>
+                                        <li><a class="dropdown-item" href="add_admin.php"><i class="bi bi-person-plus me-2"></i>Add Admin</a></li>
+                                        <li><a class="dropdown-item" href="manage_admins.php"><i class="bi bi-people me-2"></i>Manage Admins</a></li>
+                                    <?php endif; ?>
                                 <?php endif; ?>
                                 <li>
                                     <hr class="dropdown-divider">

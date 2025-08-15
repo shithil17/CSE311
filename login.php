@@ -10,10 +10,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $password = $_POST['password'];
     
     $stmt = $pdo->prepare("
-        SELECT u.*, c.user_id as is_customer, c.points, s.user_id as is_seller, s.company_name 
+        SELECT u.*, c.user_id as is_customer, c.points, s.user_id as is_seller, s.company_name,
+               a.user_id as is_admin, a.admin_level
         FROM USERS u 
         LEFT JOIN CUSTOMER c ON u.user_id = c.user_id 
         LEFT JOIN SELLER s ON u.user_id = s.user_id 
+        LEFT JOIN ADMIN a ON u.user_id = a.user_id
         WHERE u.email = ?
     ");
     $stmt->execute([$email]);
@@ -25,17 +27,25 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $_SESSION['last_name'] = $user['last_name'];
         $_SESSION['email'] = $user['email'];
         $_SESSION['profile_picture'] = $user['profile_picture'];
-        $_SESSION['user_type'] = $user['is_customer'] ? 'customer' : 'seller';
         
-        if ($user['is_customer']) {
+        // Determine user type
+        if ($user['is_admin']) {
+            $_SESSION['user_type'] = 'admin';
+            $_SESSION['admin_level'] = $user['admin_level'];
+        } elseif ($user['is_customer']) {
+            $_SESSION['user_type'] = 'customer';
             $_SESSION['points'] = $user['points'];
         } else {
+            $_SESSION['user_type'] = 'seller';
             $_SESSION['company_name'] = $user['company_name'];
         }
         
         $_SESSION['success'] = "Welcome back, " . $user['first_name'] . "!";
         
-        if ($_SESSION['user_type'] === 'seller') {
+        // Redirect based on user type
+        if ($user['is_admin']) {
+            redirect('admin_dashboard.php');
+        } elseif ($_SESSION['user_type'] === 'seller') {
             redirect('seller_dashboard.php');
         } else {
             redirect('index.php');
@@ -121,6 +131,10 @@ include 'header.php';
                                         <span class="badge bg-success me-2"><i class="bi bi-shop"></i></span>
                                         <small><strong>Seller:</strong> jane@example.com | Password: password123</small>
                                     </div>
+                                    <div class="d-flex align-items-center">
+                                        <span class="badge bg-danger me-2"><i class="bi bi-shield-lock"></i></span>
+                                        <small><strong>Super Admin:</strong> super.admin@gmail.com</small>
+                                    </div>
                                 </div>
                                 <div class="mt-3">
                                     <small class="text-muted">
@@ -135,19 +149,14 @@ include 'header.php';
                                     <button type="button" class="btn btn-sm btn-outline-success" onclick="fillDemoAccount('jane@example.com', 'password123')">
                                         <i class="bi bi-shop me-1"></i>Seller Demo
                                     </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="fillDemoAccount('super.admin@gmail.com', 'superpassword')">
+                                        <i class="bi bi-shield-lock me-1"></i>Admin Demo
+                                    </button>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            
-            <!-- Security Notice -->
-            <div class="text-center mt-4">
-                <p class="text-muted small">
-                    <i class="bi bi-shield-lock me-1"></i>
-                    Your connection to this site is secure and encrypted
-                </p>
             </div>
         </div>
     </div>
