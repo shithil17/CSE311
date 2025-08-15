@@ -12,7 +12,8 @@ CREATE TABLE USERS (
     country VARCHAR(50),
     city VARCHAR(50),
     postal_code VARCHAR(20),
-    profile_picture VARCHAR(255)
+    profile_picture VARCHAR(255),
+    password VARCHAR(255) NOT NULL
 );
 
 CREATE TABLE CUSTOMER (

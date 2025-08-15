@@ -1,5 +1,6 @@
 <?php
 require_once 'config.php';
+require_once 'functions.php';
 
 $message = '';
 
@@ -11,6 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $first_name = sanitize($_POST['first_name']);
     $last_name = sanitize($_POST['last_name']);
     $email = sanitize($_POST['email']);
+    $password = $_POST['password'];
+    $confirm_password = $_POST['confirm_password'];
     $phone = sanitize($_POST['phone']);
     $country = sanitize($_POST['country']);
     $city = sanitize($_POST['city']);
@@ -18,44 +21,56 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $user_type = sanitize($_POST['user_type']);
     $company_name = isset($_POST['company_name']) ? sanitize($_POST['company_name']) : null;
     
-    // Handle profile picture upload
-    $profile_picture = null;
-    if (isset($_FILES['profile_picture']) && $_FILES['profile_picture']['error'] === UPLOAD_ERR_OK) {
-        $upload_result = uploadFile($_FILES['profile_picture'], 'profiles');
-        if ($upload_result) {
-            $profile_picture = $upload_result;
-        } else {
-            $message = showMessage('Profile picture upload failed. Please try again.', 'warning');
-        }
-    }
-    
-    // Check if email already exists
-    if (checkUserExists($email)) {
-        $message = showMessage('Email already exists! Please use a different email.', 'danger');
+    // Validate password
+    if (empty($password)) {
+        $message = showMessage('Password is required.', 'danger');
+    } elseif (strlen($password) < 8) {
+        $message = showMessage('Password must be at least 8 characters long.', 'danger');
+    } elseif ($password !== $confirm_password) {
+        $message = showMessage('Passwords do not match.', 'danger');
     } else {
-        try {
-            $pdo->beginTransaction();
-            
-            // Insert into USERS table
-            $stmt = $pdo->prepare("INSERT INTO USERS (user_id, first_name, last_name, email, phone, country, city, postal_code, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$user_id, $first_name, $last_name, $email, $phone, $country, $city, $postal_code, $profile_picture]);
-            
-            // Insert into CUSTOMER or SELLER table
-            if ($user_type === 'customer') {
-                $stmt = $pdo->prepare("INSERT INTO CUSTOMER (user_id, points) VALUES (?, 0)");
-                $stmt->execute([$user_id]);
+        // Hash the password
+        $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+        
+        // Handle profile picture upload
+        $profile_picture = null;
+        if (isset($_FILES['profile_picture']) && $_FILES['profile_picture']['error'] === UPLOAD_ERR_OK) {
+            $upload_result = uploadFile($_FILES['profile_picture'], 'profiles');
+            if ($upload_result) {
+                $profile_picture = $upload_result;
             } else {
-                $stmt = $pdo->prepare("INSERT INTO SELLER (user_id, company_name) VALUES (?, ?)");
-                $stmt->execute([$user_id, $company_name]);
+                $message = showMessage('Profile picture upload failed. Please try again.', 'warning');
             }
-            
-            $pdo->commit();
-            $_SESSION['success'] = "Registration successful! You can now login.";
-            redirect('login.php');
-            
-        } catch (Exception $e) {
-            $pdo->rollback();
-            $message = showMessage('Registration failed: ' . $e->getMessage(), 'danger');
+        }
+        
+        // Check if email already exists
+        if (checkUserExists($email)) {
+            $message = showMessage('Email already exists! Please use a different email.', 'danger');
+        } else {
+            try {
+                $pdo->beginTransaction();
+                
+                // Insert into USERS table
+                $stmt = $pdo->prepare("INSERT INTO USERS (user_id, first_name, last_name, email, password, phone, country, city, postal_code, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->execute([$user_id, $first_name, $last_name, $email, $hashed_password, $phone, $country, $city, $postal_code, $profile_picture]);
+                
+                // Insert into CUSTOMER or SELLER table
+                if ($user_type === 'customer') {
+                    $stmt = $pdo->prepare("INSERT INTO CUSTOMER (user_id, points) VALUES (?, 0)");
+                    $stmt->execute([$user_id]);
+                } else {
+                    $stmt = $pdo->prepare("INSERT INTO SELLER (user_id, company_name) VALUES (?, ?)");
+                    $stmt->execute([$user_id, $company_name]);
+                }
+                
+                $pdo->commit();
+                $_SESSION['success'] = "Registration successful! You can now login.";
+                redirect('login.php');
+                
+            } catch (Exception $e) {
+                $pdo->rollback();
+                $message = showMessage('Registration failed: ' . $e->getMessage(), 'danger');
+            }
         }
     }
 }
@@ -110,6 +125,39 @@ include 'header.php';
                                 <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                                 <input type="email" class="form-control" id="email" name="email" required maxlength="100" value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>">
                                 <div class="invalid-feedback">Please enter a valid email address</div>
+                            </div>
+                        </div>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6 mb-3">
+                                <label for="password" class="form-label fw-medium">Password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                    <input type="password" class="form-control" id="password" name="password" required minlength="8" 
+                                           placeholder="Enter password">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('password')">
+                                        <i class="bi bi-eye" id="password-toggle-icon"></i>
+                                    </button>
+                                    <div class="invalid-feedback">Password must be at least 8 characters long</div>
+                                </div>
+                                <div class="form-text">
+                                    <small>
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Password should be at least 8 characters long
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="confirm_password" class="form-label fw-medium">Confirm Password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                                    <input type="password" class="form-control" id="confirm_password" name="confirm_password" required 
+                                           placeholder="Confirm password">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('confirm_password')">
+                                        <i class="bi bi-eye" id="confirm_password-toggle-icon"></i>
+                                    </button>
+                                    <div class="invalid-feedback">Please confirm your password</div>
+                                </div>
                             </div>
                         </div>
                         
@@ -253,14 +301,64 @@ function toggleCompanyField(type) {
     }
 }
 
+function togglePassword(fieldId) {
+    const passwordField = document.getElementById(fieldId);
+    const toggleIcon = document.getElementById(fieldId + '-toggle-icon');
+    
+    if (passwordField.type === 'password') {
+        passwordField.type = 'text';
+        toggleIcon.classList.remove('bi-eye');
+        toggleIcon.classList.add('bi-eye-slash');
+    } else {
+        passwordField.type = 'password';
+        toggleIcon.classList.remove('bi-eye-slash');
+        toggleIcon.classList.add('bi-eye');
+    }
+}
+
 // Add form validation
 document.addEventListener('DOMContentLoaded', function() {
     // Fetch all forms that need validation
     const forms = document.querySelectorAll('.needs-validation');
+    const passwordField = document.getElementById('password');
+    const confirmPasswordField = document.getElementById('confirm_password');
     
-    // Loop over them and prevent submission
+    // Password confirmation validation
+    function validatePasswordMatch() {
+        if (passwordField.value !== confirmPasswordField.value) {
+            confirmPasswordField.setCustomValidity('Passwords do not match');
+            confirmPasswordField.classList.add('is-invalid');
+        } else {
+            confirmPasswordField.setCustomValidity('');
+            confirmPasswordField.classList.remove('is-invalid');
+        }
+    }
+    
+    // Real-time password validation
+    passwordField.addEventListener('input', function() {
+        const password = this.value;
+        const strengthIndicator = document.getElementById('password-strength');
+        
+        if (password.length >= 8) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        } else {
+            this.classList.remove('is-valid');
+            this.classList.add('is-invalid');
+        }
+        
+        if (confirmPasswordField.value) {
+            validatePasswordMatch();
+        }
+    });
+    
+    confirmPasswordField.addEventListener('input', validatePasswordMatch);
+    
+    // Loop over forms and prevent submission if invalid
     Array.from(forms).forEach(form => {
         form.addEventListener('submit', event => {
+            validatePasswordMatch();
+            
             if (!form.checkValidity()) {
                 event.preventDefault();
                 event.stopPropagation();
