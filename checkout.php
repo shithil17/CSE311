@@ -10,8 +10,6 @@ if (!isLoggedIn() || !isCustomer()) {
     redirect('login.php');
 }
 
-$page_title = 'Checkout - ECommerce Store';
-
 $pdo = getDBConnection();
 $customer_id = $_SESSION['user_id'];
 
@@ -191,6 +189,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['place_order'])) {
     }
 }
 
+$page_title = 'Checkout - ECommerce Store';
+
 include 'header.php';
 
 // Calculate subtotal
@@ -206,176 +206,273 @@ if ($final_total < 0) {
 }
 ?>
 
-<div class="row">
-    <div class="col-md-8">
-        <h2>Checkout</h2>
-
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5>Order Summary</h5>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>Product</th>
-                                <th>Price</th>
-                                <th>Quantity</th>
-                                <th>Subtotal</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($cart_items as $item): ?>
-                                <tr>
-                                    <td>
-                                        <div class="d-flex align-items-center">
-                                            <img src="<?php echo displayImage($item['product_image']); ?>" class="me-3"
-                                                style="width: 50px; height: 50px; object-fit: cover;"
-                                                alt="<?php echo htmlspecialchars($item['p_name']); ?>">
-                                            <?php echo htmlspecialchars($item['p_name']); ?>
-                                        </div>
-                                    </td>
-                                    <td><?php echo formatPrice($item['unit_price']); ?></td>
-                                    <td><?php echo $item['quantity']; ?></td>
-                                    <td><?php echo formatPrice($item['unit_price'] * $item['quantity']); ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <th colspan="3">Subtotal</th>
-                                <th><?php echo formatPrice($subtotal); ?></th>
-                            </tr>
-                            <?php if ($discount_amount > 0): ?>
-                                <tr class="text-success">
-                                    <th colspan="3">Points Discount (-<?php echo $points_to_redeem; ?> points)</th>
-                                    <th>-<?php echo formatPrice($discount_amount); ?></th>
-                                </tr>
-                            <?php endif; ?>
-                            <tr class="table-active">
-                                <th colspan="3">Final Total</th>
-                                <th><?php echo formatPrice($final_total); ?></th>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            </div>
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="fw-bold mb-0"><i class="bi bi-credit-card me-2 text-primary"></i>Checkout</h2>
+            <nav aria-label="breadcrumb" class="mt-2">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="index.php">Home</a></li>
+                    <li class="breadcrumb-item"><a href="cart.php">Cart</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Checkout</li>
+                </ol>
+            </nav>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <!-- Points & Discount Section -->
-        <div class="card mb-3">
-            <div class="card-header">
-                <h5><i class="bi bi-star-fill text-warning"></i> Your Points</h5>
-            </div>
-            <div class="card-body">
-                <p class="mb-3">
-                    <strong>Current Points: <?php echo number_format($current_points); ?></strong>
-                </p>
-
-                <?php if ($current_points >= 500): ?>
-                    <form method="POST" class="mb-3">
-                        <h6>Redeem Points for Discount:</h6>
-
-                        <?php if ($current_points >= 5000): ?>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="redeem_option" value="5000" id="redeem5000"
-                                    <?php echo ($points_to_redeem == 5000) ? 'checked' : ''; ?>>
-                                <label class="form-check-label" for="redeem5000">
-                                    <strong class="text-success">5000 points = ৳3000 discount</strong>
-                                </label>
-                            </div>
-                        <?php endif; ?>
-
-                        <?php if ($current_points >= 1000): ?>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="redeem_option" value="1000" id="redeem1000"
-                                    <?php echo ($points_to_redeem == 1000) ? 'checked' : ''; ?>>
-                                <label class="form-check-label" for="redeem1000">
-                                    <strong class="text-primary">1000 points = ৳500 discount</strong>
-                                </label>
-                            </div>
-                        <?php endif; ?>
-
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" name="redeem_option" value="500" id="redeem500"
-                                <?php echo ($points_to_redeem == 500) ? 'checked' : ''; ?>>
-                            <label class="form-check-label" for="redeem500">
-                                <strong class="text-info">500 points = ৳100 discount</strong>
-                            </label>
-                        </div>
-
-                        <div class="form-check mb-3">
-                            <input class="form-check-input" type="radio" name="redeem_option" value="0" id="redeem0" <?php echo ($points_to_redeem == 0) ? 'checked' : ''; ?>>
-                            <label class="form-check-label" for="redeem0">
-                                No discount (save points)
-                            </label>
-                        </div>
-
-                        <button type="submit" name="redeem_points" class="btn btn-outline-warning btn-sm w-100">
-                            <i class="bi bi-arrow-clockwise"></i> Update Discount
-                        </button>
-                    </form>
-                <?php else: ?>
-                    <div class="alert alert-info">
-                        <small>
-                            <i class="bi bi-info-circle"></i>
-                            You need at least 500 points to redeem discounts.
-                            <br><strong>Next milestone:</strong> <?php echo 500 - $current_points; ?> more points for ৳100
-                            discount.
-                        </small>
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-bag-check me-2"></i>Order Summary</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-borderless align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4 py-3">Product</th>
+                                    <th class="py-3">Price</th>
+                                    <th class="py-3">Quantity</th>
+                                    <th class="py-3">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($cart_items as $item): ?>
+                                    <tr class="border-bottom">
+                                        <td class="ps-4 py-3">
+                                            <div class="d-flex align-items-center">
+                                                <div class="bg-light rounded p-2 me-3">
+                                                    <img src="<?php echo displayImage($item['product_image']); ?>"
+                                                        class="rounded"
+                                                        style="width: 60px; height: 60px; object-fit: contain;"
+                                                        alt="<?php echo htmlspecialchars($item['p_name']); ?>">
+                                                </div>
+                                                <div>
+                                                    <h6 class="fw-bold mb-1">
+                                                        <?php echo htmlspecialchars($item['p_name']); ?></h6>
+                                                    <p class="text-muted small mb-0">Qty: <?php echo $item['quantity']; ?>
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="py-3"><?php echo formatPrice($item['unit_price']); ?></td>
+                                        <td class="py-3"><?php echo $item['quantity']; ?></td>
+                                        <td class="py-3 fw-bold">
+                                            <?php echo formatPrice($item['unit_price'] * $item['quantity']); ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
                     </div>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <!-- Order Placement -->
-        <div class="card">
-            <div class="card-header">
-                <h5>Place Order</h5>
-            </div>
-            <div class="card-body">
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between">
-                        <span>Subtotal:</span>
-                        <span><?php echo formatPrice($subtotal); ?></span>
+                </div>
+                <div class="card-footer bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center py-2">
+                        <span class="text-muted">Subtotal</span>
+                        <span class="fw-bold"><?php echo formatPrice($subtotal); ?></span>
                     </div>
                     <?php if ($discount_amount > 0): ?>
-                        <div class="d-flex justify-content-between text-success">
-                            <span>Discount:</span>
-                            <span>-<?php echo formatPrice($discount_amount); ?></span>
+                        <div class="d-flex justify-content-between align-items-center py-2 text-success">
+                            <span>Points Discount (-<?php echo $points_to_redeem; ?> points)</span>
+                            <span class="fw-bold">-<?php echo formatPrice($discount_amount); ?></span>
                         </div>
                     <?php endif; ?>
                     <hr>
-                    <div class="d-flex justify-content-between">
-                        <strong>Final Total:</strong>
-                        <strong><?php echo formatPrice($final_total); ?></strong>
+                    <div class="d-flex justify-content-between align-items-center py-2">
+                        <span class="h5 mb-0">Total</span>
+                        <span class="h5 mb-0 text-primary fw-bold"><?php echo formatPrice($final_total); ?></span>
                     </div>
                 </div>
+            </div>
 
-                <form method="POST">
-                    <!-- Pass the discount info as hidden fields -->
-                    <input type="hidden" name="discount_amount" value="<?php echo $discount_amount; ?>">
-                    <input type="hidden" name="points_to_redeem" value="<?php echo $points_to_redeem; ?>">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-truck me-2"></i>Shipping Information</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-info d-flex align-items-center" role="alert">
+                        <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                        <div>
+                            Your order will be delivered to your registered address. Cash on delivery is available.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-                    <div class="alert alert-info">
-                        <small>
-                            <i class="bi bi-info-circle"></i>
-                            You will earn <?php echo calculatePoints($final_total); ?> points from this purchase!
-                        </small>
+        <div class="col-lg-4">
+            <!-- Points & Discount Section -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>Your Reward Points</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="bg-light rounded-circle p-3 me-3">
+                            <i class="bi bi-coin fs-3 text-warning"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-0">Available Points</p>
+                            <h4 class="fw-bold mb-0"><?php echo number_format($current_points); ?></h4>
+                        </div>
                     </div>
 
-                    <div class="d-grid gap-2">
-                        <button type="submit" name="place_order" class="btn btn-success btn-lg">
-                            <i class="bi bi-check-circle"></i> Place Order
-                        </button>
-                        <a href="cart.php" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left"></i> Back to Cart
-                        </a>
+                    <?php if ($current_points >= 500): ?>
+                        <form method="POST" class="mb-3">
+                            <h6 class="fw-bold mb-3">Redeem Points for Discount:</h6>
+
+                            <?php if ($current_points >= 5000): ?>
+                                <div
+                                    class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 5000) ? 'border-success bg-success bg-opacity-10' : ''; ?>">
+                                    <input class="form-check-input" type="radio" name="redeem_option" value="5000"
+                                        id="redeem5000" <?php echo ($points_to_redeem == 5000) ? 'checked' : ''; ?>>
+                                    <label class="form-check-label w-100" for="redeem5000">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <span class="d-block fw-bold text-success">5000 points</span>
+                                                <small class="text-muted">Premium discount</small>
+                                            </div>
+                                            <span class="badge bg-success">৳3000 OFF</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            <?php endif; ?>
+
+                            <?php if ($current_points >= 1000): ?>
+                                <div
+                                    class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 1000) ? 'border-primary bg-primary bg-opacity-10' : ''; ?>">
+                                    <input class="form-check-input" type="radio" name="redeem_option" value="1000"
+                                        id="redeem1000" <?php echo ($points_to_redeem == 1000) ? 'checked' : ''; ?>>
+                                    <label class="form-check-label w-100" for="redeem1000">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <span class="d-block fw-bold text-primary">1000 points</span>
+                                                <small class="text-muted">Standard discount</small>
+                                            </div>
+                                            <span class="badge bg-primary">৳500 OFF</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            <?php endif; ?>
+
+                            <div
+                                class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 500) ? 'border-info bg-info bg-opacity-10' : ''; ?>">
+                                <input class="form-check-input" type="radio" name="redeem_option" value="500" id="redeem500"
+                                    <?php echo ($points_to_redeem == 500) ? 'checked' : ''; ?>>
+                                <label class="form-check-label w-100" for="redeem500">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="d-block fw-bold text-info">500 points</span>
+                                            <small class="text-muted">Basic discount</small>
+                                        </div>
+                                        <span class="badge bg-info">৳100 OFF</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div
+                                class="form-check custom-radio mb-3 border rounded p-3 <?php echo ($points_to_redeem == 0) ? 'border-secondary bg-light' : ''; ?>">
+                                <input class="form-check-input" type="radio" name="redeem_option" value="0" id="redeem0"
+                                    <?php echo ($points_to_redeem == 0) ? 'checked' : ''; ?>>
+                                <label class="form-check-label w-100" for="redeem0">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="d-block fw-bold">No discount</span>
+                                            <small class="text-muted">Save points for later</small>
+                                        </div>
+                                        <span class="badge bg-secondary">0 OFF</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <button type="submit" name="redeem_points" class="btn btn-primary w-100 py-2 mt-2">
+                                <i class="bi bi-arrow-repeat me-2"></i>Update Discount
+                            </button>
+                        </form>
+                    <?php else: ?>
+                        <div class="alert alert-light border">
+                            <div class="d-flex">
+                                <i class="bi bi-info-circle text-primary me-2 fs-5"></i>
+                                <div>
+                                    <p class="mb-2">You need at least 500 points to redeem discounts.</p>
+                                    <div class="progress mb-2" style="height: 8px;">
+                                        <div class="progress-bar bg-primary" role="progressbar"
+                                            style="width: <?php echo ($current_points / 500) * 100; ?>%"
+                                            aria-valuenow="<?php echo $current_points; ?>" aria-valuemin="0"
+                                            aria-valuemax="500">
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">
+                                        <strong>Next milestone:</strong> <?php echo 500 - $current_points; ?> more points
+                                        for ৳100 discount
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- Order Placement -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-check-circle me-2"></i>Complete Order</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Subtotal</span>
+                            <span><?php echo formatPrice($subtotal); ?></span>
+                        </div>
+                        <?php if ($discount_amount > 0): ?>
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span>Discount</span>
+                                <span>-<?php echo formatPrice($discount_amount); ?></span>
+                            </div>
+                        <?php endif; ?>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Shipping</span>
+                            <span class="text-success">Free</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-bold">Total</span>
+                            <span class="fw-bold text-primary h5 mb-0"><?php echo formatPrice($final_total); ?></span>
+                        </div>
                     </div>
-                </form>
+
+                    <form method="POST">
+                        <!-- Pass the discount info as hidden fields -->
+                        <input type="hidden" name="discount_amount" value="<?php echo $discount_amount; ?>">
+                        <input type="hidden" name="points_to_redeem" value="<?php echo $points_to_redeem; ?>">
+
+                        <div class="alert alert-light border mb-4">
+                            <div class="d-flex">
+                                <i class="bi bi-gift text-primary me-2 fs-5"></i>
+                                <div>
+                                    <p class="mb-0">You will earn <strong
+                                            class="text-primary"><?php echo calculatePoints($final_total); ?>
+                                            points</strong> from this purchase!</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" name="place_order" class="btn btn-primary btn-lg py-3">
+                                <i class="bi bi-check-circle me-2"></i>Place Order
+                            </button>
+                            <a href="cart.php" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Back to Cart
+                            </a>
+                        </div>
+
+                        <div class="mt-3 text-center">
+                            <small class="text-muted">
+                                <i class="bi bi-shield-check me-1"></i> Secure Checkout
+                            </small>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>

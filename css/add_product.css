@@ -1,0 +1,388 @@
+:root {
+    --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+    --gradient-secondary: linear-gradient(135deg, #f59e0b 0%, #ef4444 50%, #ec4899 100%);
+    --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    --gradient-warning: linear-gradient(135deg, #f59e0b 0%, #eab308 100%);
+    --gradient-accent: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+    --gradient-dark: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+    --shadow-soft: 0 10px 25px rgba(0, 0, 0, 0.1);
+    --shadow-hover: 0 20px 40px rgba(0, 0, 0, 0.15);
+    --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.12);
+    --border-radius: 24px;
+    --border-radius-sm: 16px;
+    --border-radius-xs: 12px;
+    --glass-bg: rgba(255, 255, 255, 0.1);
+    --glass-border: rgba(255, 255, 255, 0.2);
+    --transition-smooth: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+/* Store Header */
+.store-header {
+    background: var(--gradient-primary);
+    border-radius: var(--border-radius);
+    padding: 3rem;
+    margin-bottom: 3rem;
+    box-shadow: var(--shadow-soft);
+    position: relative;
+    overflow: hidden;
+    color: white;
+}
+
+.store-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg, transparent 40%, rgba(255, 255, 255, 0.05) 50%, transparent 60%);
+    animation: shimmer 3s linear infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+    100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+}
+
+.store-header .badge {
+    padding: 8px 16px;
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    font-weight: 600;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Modern Cards */
+.modern-card {
+    background: white;
+    border-radius: var(--border-radius-sm);
+    box-shadow: var(--shadow-card);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    transition: var(--transition-smooth);
+    margin-bottom: 2rem;
+}
+
+.modern-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-hover);
+}
+
+.modern-card-header {
+    background: var(--gradient-accent);
+    color: white;
+    padding: 1.5rem 2rem;
+    border-bottom: none;
+}
+
+.modern-card-header h5,
+.modern-card-header h6 {
+    margin: 0;
+    font-weight: 700;
+}
+
+/* Form Styling */
+.form-modern {
+    border: 2px solid #e5e7eb;
+    border-radius: var(--border-radius-xs);
+    padding: 12px 16px;
+    font-size: 1rem;
+    transition: var(--transition-smooth);
+    background: #fafafa;
+}
+
+.form-modern:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    background: white;
+    outline: none;
+}
+
+.input-group-modern {
+    border-radius: var(--border-radius-xs);
+    overflow: hidden;
+    box-shadow: var(--shadow-soft);
+}
+
+.input-group-modern .input-group-text {
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border: 2px solid #e5e7eb;
+    border-right: none;
+    color: #6b7280;
+    font-weight: 600;
+}
+
+.input-group-modern .form-modern {
+    border-left: none;
+    background: white;
+}
+
+.input-group-modern .form-modern:focus {
+    border-color: #6366f1;
+    box-shadow: none;
+}
+
+.input-group-modern:focus-within .input-group-text {
+    border-color: #6366f1;
+    background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+    color: #6366f1;
+}
+
+/* Upload Area */
+.upload-area {
+    border: 2px dashed #d1d5db;
+    border-radius: var(--border-radius-xs);
+    padding: 1.5rem;
+    text-align: center;
+    transition: var(--transition-smooth);
+    background: #fafafa;
+}
+
+.upload-area:hover {
+    border-color: #6366f1;
+    background: #f8fafc;
+}
+
+.upload-area input[type="file"] {
+    margin-bottom: 0.5rem;
+}
+
+.upload-hint {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin-top: 0.5rem;
+}
+
+/* Button Styling */
+.btn-modern {
+    border-radius: var(--border-radius-xs);
+    font-weight: 600;
+    padding: 12px 24px;
+    transition: var(--transition-bounce);
+    border: none;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-modern:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft);
+}
+
+.btn-modern:active {
+    transform: translateY(0);
+}
+
+.btn-light.btn-modern {
+    background: white;
+    color: #374151;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+.btn-light.btn-modern:hover {
+    background: rgba(255, 255, 255, 0.95);
+    color: #1f2937;
+}
+
+.btn-gradient-primary {
+    background: var(--gradient-primary);
+    color: white;
+}
+
+.btn-gradient-primary:hover {
+    background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 50%, #c026d3 100%);
+    color: white;
+}
+
+.btn-gradient-secondary {
+    background: var(--gradient-secondary);
+    color: white;
+}
+
+.btn-gradient-success {
+    background: var(--gradient-success);
+    color: white;
+}
+
+.btn-gradient-warning {
+    background: var(--gradient-warning);
+    color: white;
+}
+
+.btn-outline-secondary.btn-modern {
+    border: 2px solid #d1d5db;
+    color: #6b7280;
+    background: white;
+}
+
+.btn-outline-secondary.btn-modern:hover {
+    background: #f9fafb;
+    border-color: #9ca3af;
+    color: #374151;
+}
+
+/* Tips Section */
+.tips-content {
+    padding: 1.5rem;
+}
+
+.tip-item {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    border-radius: var(--border-radius-xs);
+    transition: var(--transition-smooth);
+}
+
+.tip-item:last-child {
+    margin-bottom: 0;
+}
+
+.tip-item:hover {
+    background: #f8fafc;
+    transform: translateX(5px);
+}
+
+.tip-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 1rem;
+    color: white;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.tip-content {
+    flex-grow: 1;
+}
+
+.tip-content h6 {
+    color: #1f2937;
+    margin-bottom: 0.25rem;
+}
+
+.tip-content p {
+    color: #6b7280;
+    line-height: 1.5;
+}
+
+/* Quick Actions */
+.quick-actions {
+    padding: 1.5rem;
+}
+
+.quick-actions .btn {
+    border-radius: var(--border-radius-xs);
+    font-weight: 600;
+    padding: 12px 20px;
+    transition: var(--transition-bounce);
+    border: none;
+}
+
+.quick-actions .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft);
+}
+
+/* Form Text */
+.form-text {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin-top: 0.5rem;
+}
+
+.form-text i {
+    color: #9ca3af;
+}
+
+/* Labels */
+.form-label {
+    color: #374151;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .store-header {
+        padding: 2rem 1.5rem;
+        text-align: center;
+    }
+    
+    .store-header .d-flex {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .modern-card {
+        margin-bottom: 1.5rem;
+    }
+    
+    .modern-card-header,
+    .tips-content,
+    .quick-actions {
+        padding: 1rem;
+    }
+    
+    .tip-item {
+        padding: 0.75rem;
+    }
+    
+    .tip-icon {
+        width: 40px;
+        height: 40px;
+        margin-right: 0.75rem;
+    }
+}
+
+/* Animations */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modern-card {
+    animation: fadeInUp 0.6s ease-out;
+}
+
+.modern-card:nth-child(2) {
+    animation-delay: 0.1s;
+}
+
+.modern-card:nth-child(3) {
+    animation-delay: 0.2s;
+}
+
+/* Focus States */
+.form-modern:focus,
+.btn-modern:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+/* Loading States */
+.btn-modern:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-modern:disabled:hover {
+    transform: none;
+    box-shadow: none;
+}

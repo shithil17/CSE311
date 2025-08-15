@@ -76,146 +76,223 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 }
 ?>
 
-<div class="row">
-    <div class="col-md-4">
-        <!-- Profile Sidebar -->
-        <div class="card">
-            <div class="card-body text-center">
-                <img src="<?php echo displayImage($userInfo['profile_picture'], 'https://via.placeholder.com/150x150'); ?>" 
-                     class="profile-img mb-3" alt="Profile Picture">
-                <h5><?php echo htmlspecialchars($userInfo['first_name'] . ' ' . $userInfo['last_name']); ?></h5>
-                <p class="text-muted"><?php echo htmlspecialchars($userInfo['email']); ?></p>
-                <span class="badge bg-<?php echo isCustomer() ? 'primary' : 'success'; ?> fs-6">
-                    <?php echo isCustomer() ? 'Customer' : 'Seller'; ?>
-                </span>
-                
-                <?php if (isCustomer()): ?>
-                    <div class="mt-3 p-3 bg-warning bg-opacity-10 rounded">
-                        <h6><i class="bi bi-star-fill text-warning"></i> Loyalty Points</h6>
-                        <h4 class="text-warning"><?php echo $userInfo['points']; ?> pts</h4>
-                        <?php 
-                        $discount = getDiscountFromPoints($userInfo['points']);
-                        if ($discount > 0): ?>
-                            <small class="text-success">You can get ৳<?php echo $discount; ?> discount!</small>
-                        <?php endif; ?>
-                    </div>
-                <?php endif; ?>
-                
-                <?php if (isSeller()): ?>
-                    <div class="mt-3 p-3 bg-success bg-opacity-10 rounded">
-                        <h6><i class="bi bi-building"></i> Company</h6>
-                        <p class="mb-0"><?php echo htmlspecialchars($userInfo['company_name'] ?: 'Not specified'); ?></p>
-                    </div>
-                <?php endif; ?>
-            </div>
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="fw-bold mb-0"><i class="bi bi-person-circle me-2 text-primary"></i>My Profile</h2>
+            <nav aria-label="breadcrumb" class="mt-2">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="index.php">Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">My Profile</li>
+                </ol>
+            </nav>
         </div>
-        
-        <div class="card mt-3">
-            <div class="card-header">
-                <h6>Quick Actions</h6>
-            </div>
-            <div class="card-body">
-                <div class="d-grid gap-2">
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <!-- Profile Sidebar -->
+            <div class="card border-0 shadow-sm overflow-hidden">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-person-badge me-2"></i>Account Information</h5>
+                </div>
+                <div class="card-body text-center p-4">
+                    <div class="position-relative mb-4 mx-auto" style="width: 120px; height: 120px;">
+                        <img src="<?php echo displayImage($userInfo['profile_picture'], 'https://via.placeholder.com/150x150'); ?>" 
+                             class="rounded-circle border shadow-sm" style="width: 120px; height: 120px; object-fit: cover;" alt="Profile Picture">
+                        <span class="position-absolute bottom-0 end-0 bg-<?php echo isCustomer() ? 'primary' : 'success'; ?> text-white rounded-circle p-2">
+                            <i class="bi bi-<?php echo isCustomer() ? 'person' : 'shop'; ?>"></i>
+                        </span>
+                    </div>
+                    <h4 class="fw-bold mb-1"><?php echo htmlspecialchars($userInfo['first_name'] . ' ' . $userInfo['last_name']); ?></h4>
+                    <p class="text-muted mb-2">
+                        <i class="bi bi-envelope-fill me-1 small"></i>
+                        <?php echo htmlspecialchars($userInfo['email']); ?>
+                    </p>
+                    <span class="badge bg-<?php echo isCustomer() ? 'primary' : 'success'; ?> fs-6 mb-3">
+                        <?php echo isCustomer() ? 'Customer' : 'Seller'; ?>
+                    </span>
+                    
                     <?php if (isCustomer()): ?>
-                        <a href="orders.php" class="btn btn-outline-primary btn-sm">
-                            <i class="bi bi-bag"></i> My Orders
-                        </a>
-                        <a href="wishlist.php" class="btn btn-outline-danger btn-sm">
-                            <i class="bi bi-heart"></i> My Wishlist
-                        </a>
-                    <?php else: ?>
-                        <a href="seller_dashboard.php" class="btn btn-outline-success btn-sm">
-                            <i class="bi bi-graph-up"></i> Dashboard
-                        </a>
-                        <a href="create_store.php" class="btn btn-outline-primary btn-sm">
-                            <i class="bi bi-shop"></i> My Store
-                        </a>
+                        <div class="mt-4 p-4 bg-light rounded-3 text-start">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>Loyalty Points</h6>
+                                <span class="badge bg-warning text-dark"><?php echo $userInfo['points']; ?> pts</span>
+                            </div>
+                            <div class="progress mb-3" style="height: 10px;">
+                                <?php 
+                                $pointsPercentage = min(100, ($userInfo['points'] / 1000) * 100);
+                                ?>
+                                <div class="progress-bar bg-warning" role="progressbar" style="width: <?php echo $pointsPercentage; ?>%" 
+                                     aria-valuenow="<?php echo $userInfo['points']; ?>" aria-valuemin="0" aria-valuemax="1000"></div>
+                            </div>
+                            <?php 
+                            $discount = getDiscountFromPoints($userInfo['points']);
+                            if ($discount > 0): ?>
+                                <div class="alert alert-success py-2 mb-0">
+                                    <i class="bi bi-cash-coin me-1"></i>
+                                    You can get <strong>৳<?php echo $discount; ?></strong> discount on your next order!
+                                </div>
+                            <?php else: ?>
+                                <small class="text-muted">Earn more points with purchases to unlock discounts!</small>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                    
+                    <?php if (isSeller()): ?>
+                        <div class="mt-4 p-4 bg-light rounded-3 text-start">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-building me-2 text-success"></i>Company Information</h6>
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-briefcase text-muted me-2"></i>
+                                <span><?php echo htmlspecialchars($userInfo['company_name'] ?: 'Not specified'); ?></span>
+                            </div>
+                        </div>
                     <?php endif; ?>
                 </div>
             </div>
-        </div>
-    </div>
-    
-    <div class="col-md-8">
-        <!-- Profile Form -->
-        <div class="card">
-            <div class="card-header">
-                <h5><i class="bi bi-person-gear"></i> Edit Profile</h5>
+            
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-lightning-charge me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-grid gap-3">
+                        <?php if (isCustomer()): ?>
+                            <a href="orders.php" class="btn btn-outline-primary">
+                                <i class="bi bi-bag-check me-2"></i>My Orders
+                            </a>
+                            <a href="wishlist.php" class="btn btn-outline-danger">
+                                <i class="bi bi-heart-fill me-2"></i>My Wishlist
+                            </a>
+                            <a href="#my-reviews" class="btn btn-outline-warning">
+                                <i class="bi bi-star-fill me-2"></i>My Reviews
+                            </a>
+                        <?php else: ?>
+                            <a href="seller_dashboard.php" class="btn btn-outline-success">
+                                <i class="bi bi-graph-up-arrow me-2"></i>Seller Dashboard
+                            </a>
+                            <a href="create_store.php" class="btn btn-outline-primary">
+                                <i class="bi bi-shop me-2"></i>Manage My Store
+                            </a>
+                            <a href="seller_orders.php" class="btn btn-outline-info">
+                                <i class="bi bi-box-seam me-2"></i>Manage Orders
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <?php echo $message; ?>
-                
-                <form method="POST" enctype="multipart/form-data">
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="first_name" class="form-label">First Name *</label>
-                            <input type="text" class="form-control" id="first_name" name="first_name" 
-                                   required maxlength="50" 
-                                   value="<?php echo htmlspecialchars($userInfo['first_name']); ?>">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="last_name" class="form-label">Last Name *</label>
-                            <input type="text" class="form-control" id="last_name" name="last_name" 
-                                   required maxlength="50" 
-                                   value="<?php echo htmlspecialchars($userInfo['last_name']); ?>">
-                        </div>
-                    </div>
+        </div>
+        
+        <div class="col-lg-8">
+            <!-- Profile Form -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-pencil-square me-2"></i>Edit Profile</h5>
+                </div>
+                <div class="card-body p-4">
+                    <?php echo $message; ?>
                     
-                    <div class="mb-3">
-                        <label for="email" class="form-label">Email Address</label>
-                        <input type="email" class="form-control" id="email" 
-                               value="<?php echo htmlspecialchars($userInfo['email']); ?>" 
-                               disabled>
-                        <div class="form-text">Email cannot be changed</div>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="phone" class="form-label">Phone Number</label>
-                        <input type="tel" class="form-control" id="phone" name="phone" 
-                               maxlength="20" 
-                               value="<?php echo htmlspecialchars($userInfo['phone'] ?: ''); ?>">
-                    </div>
-                    
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="country" class="form-label">Country</label>
-                            <input type="text" class="form-control" id="country" name="country" 
-                                   maxlength="50" 
-                                   value="<?php echo htmlspecialchars($userInfo['country'] ?: ''); ?>">
+                    <form method="POST" enctype="multipart/form-data">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="first_name" class="form-label fw-bold">First Name *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control" id="first_name" name="first_name" 
+                                           required maxlength="50" 
+                                           value="<?php echo htmlspecialchars($userInfo['first_name']); ?>">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="last_name" class="form-label fw-bold">Last Name *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control" id="last_name" name="last_name" 
+                                           required maxlength="50" 
+                                           value="<?php echo htmlspecialchars($userInfo['last_name']); ?>">
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="city" class="form-label">City</label>
-                            <input type="text" class="form-control" id="city" name="city" 
-                                   maxlength="50" 
-                                   value="<?php echo htmlspecialchars($userInfo['city'] ?: ''); ?>">
+                        
+                        <div class="mb-3 mt-3">
+                            <label for="email" class="form-label fw-bold">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                <input type="email" class="form-control bg-light" id="email" 
+                                       value="<?php echo htmlspecialchars($userInfo['email']); ?>" 
+                                       disabled>
+                            </div>
+                            <div class="form-text"><i class="bi bi-info-circle me-1"></i>Email cannot be changed</div>
                         </div>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="postal_code" class="form-label">Postal Code</label>
-                        <input type="text" class="form-control" id="postal_code" name="postal_code" 
-                               maxlength="20" 
-                               value="<?php echo htmlspecialchars($userInfo['postal_code'] ?: ''); ?>">
-                    </div>
+                        
+                        <div class="mb-3">
+                            <label for="phone" class="form-label fw-bold">Phone Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                <input type="tel" class="form-control" id="phone" name="phone" 
+                                       maxlength="20" 
+                                       value="<?php echo htmlspecialchars($userInfo['phone'] ?: ''); ?>">
+                            </div>
+                        </div>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="country" class="form-label fw-bold">Country</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-globe"></i></span>
+                                    <input type="text" class="form-control" id="country" name="country" 
+                                           maxlength="50" 
+                                           value="<?php echo htmlspecialchars($userInfo['country'] ?: ''); ?>">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="city" class="form-label fw-bold">City</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-building"></i></span>
+                                    <input type="text" class="form-control" id="city" name="city" 
+                                           maxlength="50" 
+                                           value="<?php echo htmlspecialchars($userInfo['city'] ?: ''); ?>">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3 mt-3">
+                            <label for="postal_code" class="form-label fw-bold">Postal Code</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-mailbox"></i></span>
+                                <input type="text" class="form-control" id="postal_code" name="postal_code" 
+                                       maxlength="20" 
+                                       value="<?php echo htmlspecialchars($userInfo['postal_code'] ?: ''); ?>">
+                            </div>
+                        </div>
                     
                     <?php if (isSeller()): ?>
-                        <div class="mb-3">
-                            <label for="company_name" class="form-label">Company Name</label>
-                            <input type="text" class="form-control" id="company_name" name="company_name" 
-                                   maxlength="100" 
-                                   value="<?php echo htmlspecialchars($userInfo['company_name'] ?: ''); ?>">
+                        <div class="mb-3 mt-3">
+                            <label for="company_name" class="form-label fw-bold">Company Name</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-building"></i></span>
+                                <input type="text" class="form-control" id="company_name" name="company_name" 
+                                       maxlength="100" 
+                                       value="<?php echo htmlspecialchars($userInfo['company_name'] ?: ''); ?>">
+                            </div>
                         </div>
                     <?php endif; ?>
                     
-                    <div class="mb-3">
-                        <label for="profile_picture" class="form-label">Profile Picture</label>
-                        <input type="file" class="form-control" id="profile_picture" name="profile_picture" accept="image/*">
-                        <div class="form-text">Max file size: 5MB. Supported formats: JPEG, PNG, GIF, WebP</div>
+                    <div class="mb-4 mt-3">
+                        <label for="profile_picture" class="form-label fw-bold">Profile Picture</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-image"></i></span>
+                            <input type="file" class="form-control" id="profile_picture" name="profile_picture" accept="image/*">
+                        </div>
+                        <div class="form-text mt-1"><i class="bi bi-info-circle me-1"></i>Max file size: 5MB. Supported formats: JPEG, PNG, GIF, WebP</div>
                     </div>
                     
-                    <div class="d-flex gap-2 justify-content-end">
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <button type="reset" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                        </button>
                         <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-check-circle"></i> Save Changes
+                            <i class="bi bi-check-circle me-1"></i>Save Changes
                         </button>
                     </div>
                 </form>
@@ -228,9 +305,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <!-- My Reviews Section -->
 <div class="row mt-4" id="my-reviews">
     <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5><i class="bi bi-star"></i> My Reviews</h5>
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-star-fill me-2 text-warning"></i> My Reviews</h5>
             </div>
             <div class="card-body">
                 <?php
@@ -249,14 +326,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 ?>
                 
                 <?php if ($user_reviews && count($user_reviews) > 0): ?>
-                    <div class="row">
+                    <div class="row g-3">
                         <?php foreach ($user_reviews as $review): ?>
                             <div class="col-md-6 mb-3">
-                                <div class="card border-left-primary">
+                                <div class="card h-100 border-0 shadow-sm hover-elevate">
                                     <div class="card-body">
                                         <div class="d-flex justify-content-between align-items-start mb-2">
-                                            <h6 class="card-title mb-0">
-                                                <a href="product_detail.php?pid=<?php echo $review['pid']; ?>" class="text-decoration-none">
+                                            <h6 class="card-title mb-0 fw-bold">
+                                                <a href="product_detail.php?pid=<?php echo $review['pid']; ?>" class="text-decoration-none text-primary">
                                                     <?php echo htmlspecialchars($review['p_name']); ?>
                                                 </a>
                                             </h6>
@@ -264,22 +341,25 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                                 <?php echo renderStars($review['rating']); ?>
                                             </div>
                                         </div>
-                                        <small class="text-muted">From: <?php echo htmlspecialchars($review['store_name']); ?></small>
+                                        <span class="badge bg-light text-dark mb-2">
+                                            <i class="bi bi-shop me-1"></i>
+                                            <?php echo htmlspecialchars($review['store_name']); ?>
+                                        </span>
                                         
                                         <?php if (!empty($review['comment'])): ?>
-                                            <p class="card-text mt-2 mb-0">
+                                            <div class="card-text mt-2 mb-0 text-muted">
                                                 <?php echo nl2br(htmlspecialchars($review['comment'])); ?>
-                                            </p>
+                                            </div>
                                         <?php endif; ?>
                                         
-                                        <div class="mt-3">
+                                        <div class="mt-3 d-flex gap-2">
                                             <a href="product_detail.php?pid=<?php echo $review['pid']; ?>#reviews" class="btn btn-outline-primary btn-sm">
-                                                <i class="bi bi-eye"></i> View Product
+                                                <i class="bi bi-eye me-1"></i> View Product
                                             </a>
-                                            <button type="button" class="btn btn-outline-danger btn-sm ms-2" 
+                                            <button type="button" class="btn btn-outline-danger btn-sm" 
                                                     onclick="deleteReviewFromProfile('<?php echo $review['pid']; ?>')" 
                                                     title="Delete this review">
-                                                <i class="bi bi-trash"></i> Delete
+                                                <i class="bi bi-trash me-1"></i> Delete
                                             </button>
                                         </div>
                                     </div>
@@ -288,10 +368,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         <?php endforeach; ?>
                     </div>
                 <?php else: ?>
-                    <div class="text-center py-4">
-                        <i class="bi bi-star display-4 text-muted"></i>
-                        <p class="text-muted mt-2">You haven't written any reviews yet.</p>
-                        <a href="products.php" class="btn btn-outline-primary">Browse Products</a>
+                    <div class="text-center py-5">
+                        <i class="bi bi-star display-4 text-muted mb-3"></i>
+                        <h5 class="fw-bold">No Reviews Yet</h5>
+                        <p class="text-muted mt-2 mb-4">You haven't written any reviews for products you've purchased.</p>
+                        <a href="products.php" class="btn btn-primary">
+                            <i class="bi bi-bag-check me-2"></i>Browse Products
+                        </a>
                     </div>
                 <?php endif; ?>
             </div>
@@ -308,10 +391,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 <script>
 function deleteReviewFromProfile(productId) {
-    if (confirm('Are you sure you want to delete this review? This action cannot be undone.')) {
-        document.getElementById('deleteReviewProfilePid').value = productId;
-        document.getElementById('deleteReviewProfileForm').submit();
-    }
+    confirmDeleteReview(productId);
 }
 </script>
 <?php endif; ?>

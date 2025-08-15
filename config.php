@@ -32,6 +32,26 @@ function isCustomer() {
     return isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'customer';
 }
 
+function isAdmin() {
+    return isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'admin';
+}
+
+function isSuperAdmin() {
+    return isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'admin' && isset($_SESSION['admin_level']) && $_SESSION['admin_level'] === 'super_admin';
+}
+
+function requireAdmin() {
+    if (!isAdmin()) {
+        redirect('login.php');
+    }
+}
+
+function requireSuperAdmin() {
+    if (!isSuperAdmin()) {
+        redirect('login.php');
+    }
+}
+
 function redirect($url) {
     header("Location: $url");
     exit();

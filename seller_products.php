@@ -6,9 +6,6 @@ if (!isLoggedIn() || !isSeller()) {
     redirect('login.php');
 }
 
-$page_title = 'My Products - ECommerce Store';
-include 'header.php';
-
 $pdo = getDBConnection();
 $seller_id = $_SESSION['user_id'];
 
@@ -23,45 +20,28 @@ if (!$store) {
 if (isset($_GET['delete']) && $_GET['delete']) {
     $product_id = sanitize($_GET['delete']);
 
-    // Verify product belongs to seller
-    $verify_stmt = $pdo->prepare("
-        SELECT p.pid FROM PRODUCT p 
-        JOIN STORE s ON p.store_id = s.store_id 
-        WHERE p.pid = ? AND s.seller_id = ?
-    ");
+    // Verify the product belongs to this seller
+    $verify_stmt = $pdo->prepare("SELECT p.pid FROM PRODUCT p JOIN STORE s ON p.store_id = s.store_id WHERE p.pid = ? AND s.seller_id = ?");
     $verify_stmt->execute([$product_id, $seller_id]);
-
+    
     if ($verify_stmt->fetch()) {
-        try {
-            // Check if product has orders
-            $orders_check = $pdo->prepare("
-                SELECT COUNT(*) FROM ORDER_ITEM oi 
-                JOIN `ORDER` o ON oi.order_id = o.order_id 
-                WHERE oi.pid = ? AND o.status != 'incart'
-            ");
-            $orders_check->execute([$product_id]);
-            $has_orders = $orders_check->fetchColumn() > 0;
-
-            if ($has_orders) {
-                $_SESSION['error'] = "Cannot delete product with existing orders.";
-            } else {
-                $delete_stmt = $pdo->prepare("DELETE FROM PRODUCT WHERE pid = ?");
-                if ($delete_stmt->execute([$product_id])) {
-                    $_SESSION['success'] = "Product deleted successfully!";
-                } else {
-                    $_SESSION['error'] = "Failed to delete product.";
-                }
-            }
-        } catch (Exception $e) {
-            $_SESSION['error'] = "Error: " . $e->getMessage();
-        }
+        $delete_stmt = $pdo->prepare("DELETE FROM PRODUCT WHERE pid = ?");
+        $delete_stmt->execute([$product_id]);
+        $_SESSION['success'] = "Product deleted successfully!";
     } else {
-        $_SESSION['error'] = "Product not found or unauthorized.";
+        $_SESSION['error'] = "Product not found or you don't have permission to delete it.";
     }
-
+    
     redirect('seller_products.php');
 }
 
+$page_title = 'My Products - ECommerce Store';
+include 'header.php';
+?>
+
+<link rel="stylesheet" href="css/seller_products.css">
+
+<?php
 // Search and filter
 $search = isset($_GET['search']) ? sanitize($_GET['search']) : '';
 $filter_stock = isset($_GET['stock']) ? sanitize($_GET['stock']) : '';
@@ -121,161 +101,250 @@ foreach ($products as $product) {
 }
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-box-seam"></i> My Products</h2>
-    <div>
-        <a href="add_product.php" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Add Product
-        </a>
-        <a href="create_store.php" class="btn btn-outline-secondary">
-            <i class="bi bi-shop"></i> Store
-        </a>
-    </div>
-</div>
-
-<!-- Statistics Cards -->
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card text-white bg-primary">
-            <div class="card-body text-center">
-                <h5><?php echo $total_products; ?></h5>
-                <p class="mb-0">Total Products</p>
+<div class="container-fluid px-4">
+    <!-- Modern Header -->
+    <div class="products-header">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h2><i class="bi bi-box-seam me-3"></i>Product Management</h2>
+                <p class="mb-0 opacity-90 fs-5">Manage your inventory, track sales, and optimize your product catalog</p>
+            </div>
+            <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                <a href="add_product.php" class="btn btn-light btn-modern me-2">
+                    <i class="bi bi-plus-circle me-2"></i>Add Product
+                </a>
+                <a href="seller_dashboard.php" class="btn btn-outline-light btn-modern">
+                    <i class="bi bi-speedometer2 me-2"></i>Dashboard
+                </a>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-warning">
-            <div class="card-body text-center">
-                <h5><?php echo $low_stock_count; ?></h5>
-                <p class="mb-0">Low Stock</p>
+
+    <!-- Modern Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-products">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Total Products</h6>
+                        <p class="text-muted small mb-0">Items in inventory</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-primary);">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #667eea;"><?php echo $total_products; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar" style="background: var(--gradient-primary); width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-low-stock">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Low Stock</h6>
+                        <p class="text-muted small mb-0">Need restocking</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-warning);">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #fa709a;"><?php echo $low_stock_count; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar" style="background: var(--gradient-warning); width: <?php echo ($low_stock_count > 0 && $total_products > 0) ? min(100, ($low_stock_count / $total_products) * 100) : 0; ?>%;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-out-stock">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Out of Stock</h6>
+                        <p class="text-muted small mb-0">Items unavailable</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-danger);">
+                        <i class="bi bi-x-circle"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #ff9a9e;"><?php echo $out_of_stock_count; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar" style="background: var(--gradient-danger); width: <?php echo ($out_of_stock_count > 0 && $total_products > 0) ? min(100, ($out_of_stock_count / $total_products) * 100) : 0; ?>%;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-revenue">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Total Revenue</h6>
+                        <p class="text-muted small mb-0">From all products</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-success);">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #4facfe;"><?php echo formatPrice($total_revenue); ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar" style="background: var(--gradient-success); width: 100%;"></div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-danger">
-            <div class="card-body text-center">
-                <h5><?php echo $out_of_stock_count; ?></h5>
-                <p class="mb-0">Out of Stock</p>
+
+    <!-- Modern Search and Filter -->
+    <div class="search-filter-card">
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <form action="" method="GET" class="d-flex">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-search text-primary"></i>
+                        </span>
+                        <input type="text" name="search" class="form-control border-start-0" 
+                               placeholder="Search products by name, description or tags..." 
+                               value="<?php echo htmlspecialchars($search); ?>">
+                        <button type="submit" class="btn btn-primary btn-modern px-4">
+                            <i class="bi bi-search me-1"></i>Search
+                        </button>
+                        <?php if (!empty($search)): ?>
+                            <a href="seller_products.php" class="btn btn-outline-secondary btn-modern ms-2">
+                                <i class="bi bi-x-circle me-1"></i>Clear
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+            <div class="col-lg-4">
+                <form action="" method="GET">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-funnel text-primary"></i>
+                        </span>
+                        <select name="stock" class="form-select border-start-0">
+                            <option value="">All Stock Levels</option>
+                            <option value="available" <?php echo $filter_stock === 'available' ? 'selected' : ''; ?>>In Stock</option>
+                            <option value="low" <?php echo $filter_stock === 'low' ? 'selected' : ''; ?>>Low Stock (≤5)</option>
+                            <option value="out" <?php echo $filter_stock === 'out' ? 'selected' : ''; ?>>Out of Stock</option>
+                        </select>
+                        <button type="submit" class="btn btn-secondary btn-modern px-3">Filter</button>
+                        <?php if (!empty($filter_stock)): ?>
+                            <a href="seller_products.php" class="btn btn-outline-secondary btn-modern ms-2">
+                                <i class="bi bi-x-circle me-1"></i>Clear
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-success">
-            <div class="card-body text-center">
-                <h5><?php echo formatPrice($total_revenue); ?></h5>
-                <p class="mb-0">Total Revenue</p>
+
+    <?php if (empty($products)): ?>
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <h3 class="fw-bold">
+                <?php echo !empty($search) || !empty($filter_stock) ? 'No products match your search' : 'No products yet'; ?>
+            </h3>
+            <p class="text-muted mb-4">
+                <?php if (!empty($search) || !empty($filter_stock)): ?>
+                    Try adjusting your search criteria or filters to find what you're looking for.
+                <?php else: ?>
+                    Start building your product catalog! Add your first product to get started.
+                <?php endif; ?>
+            </p>
+            <div class="d-flex gap-3 justify-content-center">
+                <?php if (!empty($search) || !empty($filter_stock)): ?>
+                    <a href="seller_products.php" class="btn btn-primary btn-modern">
+                        <i class="bi bi-x-circle me-2"></i>Clear Filters
+                    </a>
+                <?php else: ?>
+                    <a href="add_product.php" class="btn btn-primary btn-modern">
+                        <i class="bi bi-plus-circle me-2"></i>Add Your First Product
+                    </a>
+                    <a href="seller_dashboard.php" class="btn btn-outline-primary btn-modern">
+                        <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
+                    </a>
+                <?php endif; ?>
             </div>
         </div>
-    </div>
-</div>
-
-<!-- Search and Filter -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="GET" class="row g-3">
-            <div class="col-md-6">
-                <input type="text" class="form-control" name="search" placeholder="Search products..."
-                    value="<?php echo htmlspecialchars($search); ?>">
-            </div>
-            <div class="col-md-3">
-                <select class="form-select" name="stock">
-                    <option value="">All Stock Levels</option>
-                    <option value="available" <?php echo $filter_stock === 'available' ? 'selected' : ''; ?>>In Stock
-                    </option>
-                    <option value="low" <?php echo $filter_stock === 'low' ? 'selected' : ''; ?>>Low Stock (≤5)</option>
-                    <option value="out" <?php echo $filter_stock === 'out' ? 'selected' : ''; ?>>Out of Stock</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-search"></i> Filter
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<?php if (empty($products)): ?>
-    <div class="alert alert-info text-center">
-        <i class="bi bi-box-seam display-1 text-muted"></i>
-        <h4 class="mt-3">
-            <?php echo !empty($search) || !empty($filter_stock) ? 'No products match your search' : 'No products yet'; ?>
-        </h4>
-        <p>
-            <?php if (!empty($search) || !empty($filter_stock)): ?>
-                <a href="seller_products.php" class="btn btn-secondary">Clear Filters</a>
-            <?php else: ?>
-                Start by adding your first product!
-                <br><a href="add_product.php" class="btn btn-primary mt-2">Add Product</a>
-            <?php endif; ?>
-        </p>
-    </div>
-<?php else: ?>
-    <div class="row">
-        <?php foreach ($products as $product): ?>
-            <div class="col-md-6 col-lg-4 mb-4">
-                <div class="card h-100">
-                    <img src="<?php echo displayImage($product['product_image']); ?>" class="card-img-top"
-                        style="height: 200px; object-fit: cover;" alt="<?php echo htmlspecialchars($product['p_name']); ?>">
-
-                    <div class="card-body d-flex flex-column">
-                        <h6 class="card-title"><?php echo htmlspecialchars($product['p_name']); ?></h6>
-                        <p class="card-text text-muted small flex-grow-1">
-                            <?php echo truncateText($product['description'], 80); ?>
-                        </p>
-
-                        <div class="mb-2">
-                            <?php echo renderStars($product['avg_rating'] ?: 0); ?>
-                            <small class="text-muted">(<?php echo $product['review_count']; ?> reviews)</small>
-                        </div>
-
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <strong class="text-primary fs-5"><?php echo formatPrice($product['price']); ?></strong>
-                            <span
-                                class="badge <?php echo $product['stock'] > 10 ? 'bg-success' : ($product['stock'] > 0 ? 'bg-warning' : 'bg-danger'); ?>">
-                                Stock: <?php echo $product['stock']; ?>
+    <?php else: ?>
+        <div class="row g-4">
+            <?php foreach ($products as $product): ?>
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="modern-product-card">
+                        <div class="product-image-container">
+                            <img src="<?php echo displayImage($product['product_image']); ?>" 
+                                 class="w-100" style="height: 220px; object-fit: cover;" 
+                                 alt="<?php echo htmlspecialchars($product['p_name']); ?>">
+                            <span class="stock-badge <?php echo $product['stock'] > 10 ? 'stock-high' : ($product['stock'] > 0 ? 'stock-low' : 'stock-out'); ?>">
+                                <?php echo $product['stock'] > 0 ? 'Stock: ' . $product['stock'] : 'Out of Stock'; ?>
                             </span>
                         </div>
 
-                        <div class="mb-2">
-                            <small class="text-muted">
-                                <i class="bi bi-graph-up"></i> Sold: <?php echo $product['total_sold']; ?> units
-                                <br>
-                                <i class="bi bi-currency-dollar"></i> Revenue:
-                                <?php echo formatPrice($product['total_sold'] * $product['price']); ?>
-                            </small>
-                        </div>
+                        <div class="p-4">
+                            <h5 class="fw-bold mb-3"><?php echo htmlspecialchars($product['p_name']); ?></h5>
+                            <p class="text-muted small mb-3">
+                                <?php echo truncateText($product['description'], 80); ?>
+                            </p>
 
-                        <div class="d-grid gap-2 mt-auto">
-                            <div class="btn-group">
-                                <a href="edit_product.php?pid=<?php echo $product['pid']; ?>"
-                                    class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-pencil"></i> Edit
-                                </a>
-                                <a href="product_detail.php?pid=<?php echo $product['pid']; ?>"
-                                    class="btn btn-outline-secondary btn-sm">
-                                    <i class="bi bi-eye"></i> View
-                                </a>
-                                <a href="seller_products.php?delete=<?php echo $product['pid']; ?>"
-                                    class="btn btn-outline-danger btn-sm"
-                                    onclick="return confirm('Are you sure you want to delete this product? This action cannot be undone.')">
-                                    <i class="bi bi-trash"></i> Delete
-                                </a>
+                            <div class="d-flex align-items-center mb-3">
+                                <?php echo renderStars($product['avg_rating'] ?: 0); ?>
+                                <small class="text-muted ms-2">(<?php echo $product['review_count']; ?> reviews)</small>
                             </div>
-                        </div>
 
-                        <?php if ($product['tags']): ?>
-                            <div class="mt-2">
-                                <?php foreach (explode(',', $product['tags']) as $tag): ?>
-                                    <span class="badge bg-light text-dark me-1"><?php echo htmlspecialchars(trim($tag)); ?></span>
-                                <?php endforeach; ?>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="fw-bold text-primary mb-0"><?php echo formatPrice($product['price']); ?></h4>
                             </div>
-                        <?php endif; ?>
+
+                            <div class="product-stats">
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <div class="fw-bold text-primary"><?php echo $product['total_sold']; ?></div>
+                                        <small class="text-muted">Sold</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="fw-bold text-success"><?php echo formatPrice($product['total_sold'] * $product['price']); ?></div>
+                                        <small class="text-muted">Revenue</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-grid">
+                                <div class="btn-group" role="group">
+                                    <a href="edit_product.php?pid=<?php echo $product['pid']; ?>"
+                                       class="btn btn-primary btn-modern">
+                                        <i class="bi bi-pencil me-1"></i>Edit
+                                    </a>
+                                    <a href="product_detail.php?pid=<?php echo $product['pid']; ?>"
+                                       class="btn btn-outline-primary btn-modern">
+                                        <i class="bi bi-eye me-1"></i>View
+                                    </a>
+                                    <button type="button"
+                                            class="btn btn-outline-danger btn-modern"
+                                            onclick="confirmDeleteProduct('<?php echo $product['pid']; ?>')">
+                                        <i class="bi bi-trash me-1"></i>Delete
+                                    </button>
+                                </div>
+                            </div>
+
+                            <?php if ($product['tags']): ?>
+                                <div class="mt-3">
+                                    <?php foreach (explode(',', $product['tags']) as $tag): ?>
+                                        <span class="tag-badge me-1 mb-1 d-inline-block"><?php echo htmlspecialchars(trim($tag)); ?></span>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
-            </div>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
 
 <?php include 'footer.php'; ?>

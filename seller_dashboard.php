@@ -6,9 +6,6 @@ if (!isLoggedIn() || !isSeller()) {
     redirect('login.php');
 }
 
-$page_title = 'Seller Dashboard - ECommerce Store';
-include 'header.php';
-
 $pdo = getDBConnection();
 $seller_id = $_SESSION['user_id'];
 
@@ -20,7 +17,7 @@ if (!$store) {
     redirect('create_store.php');
 }
 
-// Get dashboard statistics
+// Calculate statistics for dashboard
 $stats_query = "
     SELECT 
         COUNT(DISTINCT p.pid) as total_products,
@@ -42,7 +39,20 @@ $stats_query = "
 
 $stats_stmt = $pdo->prepare($stats_query);
 $stats_stmt->execute([$seller_id]);
-$stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
+$stats_result = $stats_stmt->fetch(PDO::FETCH_ASSOC);
+
+// Ensure we have proper default values if query returns null
+$stats = [
+    'total_products' => $stats_result['total_products'] ?? 0,
+    'low_stock_products' => $stats_result['low_stock_products'] ?? 0,
+    'out_of_stock_products' => $stats_result['out_of_stock_products'] ?? 0,
+    'total_orders' => $stats_result['total_orders'] ?? 0,
+    'pending_orders' => $stats_result['pending_orders'] ?? 0,
+    'shipped_orders' => $stats_result['shipped_orders'] ?? 0,
+    'delivered_orders' => $stats_result['delivered_orders'] ?? 0,
+    'total_revenue' => $stats_result['total_revenue'] ?? 0,
+    'total_units_sold' => $stats_result['total_units_sold'] ?? 0
+];
 
 // Get recent orders
 $recent_orders_query = "
@@ -94,176 +104,244 @@ $top_products_stmt = $pdo->prepare($top_products_query);
 $top_products_stmt->execute([$seller_id]);
 $top_products = $top_products_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Get monthly revenue data for chart (last 6 months)
-$monthly_revenue_query = "
-    SELECT 
-        DATE_FORMAT(o.created_at, '%Y-%m') as month,
-        COALESCE(SUM(oi.quantity * oi.unit_price), 0) as revenue
-    FROM `ORDER` o
-    JOIN ORDER_ITEM oi ON o.order_id = oi.order_id
-    JOIN PRODUCT p ON oi.pid = p.pid
-    JOIN STORE s ON p.store_id = s.store_id
-    WHERE s.seller_id = ? 
-        AND o.status IN ('shipped', 'delivered')
-        AND o.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
-    GROUP BY DATE_FORMAT(o.created_at, '%Y-%m')
-    ORDER BY month ASC
-";
-
-$monthly_revenue_stmt = $pdo->prepare($monthly_revenue_query);
-$monthly_revenue_stmt->execute([$seller_id]);
-$monthly_revenue = $monthly_revenue_stmt->fetchAll(PDO::FETCH_ASSOC);
+$page_title = 'Seller Dashboard - ECommerce Store';
+include 'header.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2><i class="bi bi-speedometer2"></i> Seller Dashboard</h2>
-        <p class="text-muted mb-0">Welcome back, <?php echo htmlspecialchars($_SESSION['first_name']); ?>!</p>
-    </div>
-    <div>
-        <a href="add_product.php" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Add Product
-        </a>
-        <a href="create_store.php" class="btn btn-outline-secondary">
-            <i class="bi bi-shop"></i> Manage Store
-        </a>
-    </div>
-</div>
+<link rel="stylesheet" href="css/seller_dashboard.css">
 
-<!-- Store Info -->
-<div class="card mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <h4><i class="bi bi-shop"></i> <?php echo htmlspecialchars($store['store_name']); ?></h4>
-                <p class="mb-0">Store ID: <?php echo $store['store_id']; ?></p>
+<div class="container-fluid px-4">
+    <!-- Modern Dashboard Header -->
+    <div class="dashboard-header">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h2><i class="bi bi-shop me-3"></i><?php echo htmlspecialchars($store['store_name']); ?></h2>
+                <p class="mb-0 opacity-90 fs-5">Welcome back, <?php echo $_SESSION['first_name']; ?>! Manage your store
+                    and track performance</p>
             </div>
-            <div class="text-end">
-                <h3><?php echo formatPrice($stats['total_revenue'] ?: 0); ?></h3>
-                <p class="mb-0">Total Revenue</p>
+            <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                <div class="d-flex justify-content-lg-end justify-content-start gap-2">
+                    <span class="badge bg-light text-primary px-3 py-2 fs-6">
+                        <i
+                            class="bi bi-currency-dollar me-1"></i><?php echo formatPrice($stats['total_revenue'] ?: 0); ?>
+                    </span>
+                    <a href="create_store.php" class="btn btn-light btn-modern">
+                        <i class="bi bi-gear me-2"></i>Store Settings
+                    </a>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Statistics Cards -->
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card text-white bg-primary">
-            <div class="card-body text-center">
-                <i class="bi bi-box-seam fs-1"></i>
-                <h4><?php echo $stats['total_products'] ?: 0; ?></h4>
-                <p class="mb-0">Total Products</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-success">
-            <div class="card-body text-center">
-                <i class="bi bi-cart-check fs-1"></i>
-                <h4><?php echo $stats['total_orders'] ?: 0; ?></h4>
-                <p class="mb-0">Total Orders</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-info">
-            <div class="card-body text-center">
-                <i class="bi bi-graph-up fs-1"></i>
-                <h4><?php echo $stats['total_units_sold'] ?: 0; ?></h4>
-                <p class="mb-0">Units Sold</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-warning">
-            <div class="card-body text-center">
-                <i class="bi bi-exclamation-triangle fs-1"></i>
-                <h4><?php echo $stats['low_stock_products'] ?: 0; ?></h4>
-                <p class="mb-0">Low Stock</p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Order Status Overview -->
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card border-warning">
-            <div class="card-body text-center">
-                <h5 class="text-warning"><?php echo $stats['pending_orders'] ?: 0; ?></h5>
-                <p class="mb-0">Processing Orders</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card border-info">
-            <div class="card-body text-center">
-                <h5 class="text-info"><?php echo $stats['shipped_orders'] ?: 0; ?></h5>
-                <p class="mb-0">Shipped Orders</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card border-success">
-            <div class="card-body text-center">
-                <h5 class="text-success"><?php echo $stats['delivered_orders'] ?: 0; ?></h5>
-                <p class="mb-0">Delivered Orders</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card border-danger">
-            <div class="card-body text-center">
-                <h5 class="text-danger"><?php echo $stats['out_of_stock_products'] ?: 0; ?></h5>
-                <p class="mb-0">Out of Stock</p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row">
-    <!-- Recent Orders -->
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h6><i class="bi bi-clock-history"></i> Recent Orders</h6>
-                <a href="seller_orders.php" class="btn btn-outline-primary btn-sm">View All</a>
-            </div>
-            <div class="card-body">
-                <?php if (empty($recent_orders)): ?>
-                    <div class="text-center text-muted">
-                        <i class="bi bi-inbox display-1"></i>
-                        <p>No orders yet</p>
+    <!-- Modern Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-products">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Total Products</h6>
+                        <p class="text-muted small mb-0">Items in inventory</p>
                     </div>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Order</th>
-                                    <th>Customer</th>
-                                    <th>Total</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($recent_orders as $order): ?>
-                                    <tr>
-                                        <td>
-                                            <strong>#<?php echo substr($order['order_id'], -8); ?></strong>
-                                            <br>
-                                            <small class="text-muted"><?php echo date('M j', strtotime($order['created_at'])); ?></small>
-                                        </td>
-                                        <td>
-                                            <?php echo htmlspecialchars($order['first_name'] . ' ' . $order['last_name']); ?>
-                                            <br>
-                                            <small class="text-muted"><?php echo $order['item_count']; ?> items</small>
-                                        </td>
-                                        <td><?php echo formatPrice($order['order_total']); ?></td>
-                                        <td>
+                    <div class="stat-icon" style="background: var(--gradient-primary);">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #667eea;"><?php echo $stats['total_products'] ?: 0; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar" style="background: var(--gradient-primary); width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-low-stock">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Low Stock Items</h6>
+                        <p class="text-muted small mb-0">Need restocking</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-warning);">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #fa709a;"><?php echo $stats['low_stock_products'] ?: 0; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar"
+                        style="background: var(--gradient-warning); width: <?php echo ($stats['low_stock_products'] > 0 && $stats['total_products'] > 0) ? min(100, ($stats['low_stock_products'] / $stats['total_products']) * 100) : 0; ?>%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-orders">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Total Orders</h6>
+                        <p class="text-muted small mb-0">Orders received</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-success);">
+                        <i class="bi bi-cart-check"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #4facfe;"><?php echo $stats['total_orders'] ?: 0; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar" style="background: var(--gradient-success); width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-units">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Units Sold</h6>
+                        <p class="text-muted small mb-0">Total sales</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-info);">
+                        <i class="bi bi-graph-up"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #667eea;"><?php echo $stats['total_units_sold'] ?: 0; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar" style="background: var(--gradient-info); width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Status Overview -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-processing">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Processing Orders</h6>
+                        <p class="text-muted small mb-0">Orders to fulfill</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-warning);">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #fa709a;"><?php echo $stats['pending_orders'] ?: 0; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar"
+                        style="background: var(--gradient-warning); width: <?php echo ($stats['total_orders'] > 0) ? ($stats['pending_orders'] / $stats['total_orders']) * 100 : 0; ?>%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-shipped">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Shipped Orders</h6>
+                        <p class="text-muted small mb-0">Orders in transit</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-info);">
+                        <i class="bi bi-truck"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #667eea;"><?php echo $stats['shipped_orders'] ?: 0; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar"
+                        style="background: var(--gradient-info); width: <?php echo ($stats['total_orders'] > 0) ? ($stats['shipped_orders'] / $stats['total_orders']) * 100 : 0; ?>%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-delivered">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Delivered Orders</h6>
+                        <p class="text-muted small mb-0">Completed orders</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-success);">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #4facfe;"><?php echo $stats['delivered_orders'] ?: 0; ?></h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar"
+                        style="background: var(--gradient-success); width: <?php echo ($stats['total_orders'] > 0) ? ($stats['delivered_orders'] / $stats['total_orders']) * 100 : 0; ?>%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="modern-stat-card stat-out-stock">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">Out of Stock</h6>
+                        <p class="text-muted small mb-0">Products unavailable</p>
+                    </div>
+                    <div class="stat-icon" style="background: var(--gradient-danger);">
+                        <i class="bi bi-x-circle"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3" style="color: #ff9a9e;"><?php echo $stats['out_of_stock_products'] ?: 0; ?>
+                </h2>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar"
+                        style="background: var(--gradient-danger); width: <?php echo ($stats['total_products'] > 0) ? ($stats['out_of_stock_products'] / $stats['total_products']) * 100 : 0; ?>%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Orders -->
+        <div class="col-lg-6">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold mb-0">
+                            <i class="bi bi-clock-history me-2 text-primary"></i>Recent Orders
+                        </h6>
+                        <a href="seller_orders.php" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-eye me-1"></i>View All
+                        </a>
+                    </div>
+                </div>
+                <div class="p-0">
+                    <?php if (empty($recent_orders)): ?>
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <i class="bi bi-inbox"></i>
+                            </div>
+                            <h6 class="fw-bold">No Recent Orders</h6>
+                            <p class="text-muted mb-0">Your recent orders will appear here once customers start placing
+                                orders</p>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($recent_orders as $order): ?>
+                            <div class="order-row d-flex align-items-center p-3">
+                                <div class="avatar-circle me-3" style="background: var(--gradient-primary);">
+                                    <?php echo strtoupper(substr($order['first_name'], 0, 1)); ?>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-start mb-1">
+                                        <h6 class="mb-0 fw-bold">#<?php echo substr($order['order_id'], -8); ?></h6>
+                                        <small
+                                            class="text-muted"><?php echo date('M j', strtotime($order['created_at'])); ?></small>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <small class="text-muted">
+                                                <?php echo htmlspecialchars($order['first_name'] . ' ' . $order['last_name']); ?>
+                                                • <?php echo $order['item_count']; ?> items
+                                            </small>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span
+                                                class="fw-bold text-success"><?php echo formatPrice($order['order_total']); ?></span>
                                             <?php
-                                            $status_class = match($order['status']) {
+                                            $status_class = match ($order['status']) {
                                                 'processing' => 'bg-warning',
                                                 'shipped' => 'bg-info',
                                                 'delivered' => 'bg-success',
@@ -271,128 +349,187 @@ $monthly_revenue = $monthly_revenue_stmt->fetchAll(PDO::FETCH_ASSOC);
                                                 default => 'bg-secondary'
                                             };
                                             ?>
-                                            <span class="badge <?php echo $status_class; ?> text-capitalize">
-                                                <?php echo $order['status']; ?>
+                                            <span class="badge <?php echo $status_class; ?> px-2 py-1 rounded-pill">
+                                                <?php echo ucfirst($order['status']); ?>
                                             </span>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- Top Selling Products -->
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h6><i class="bi bi-trophy"></i> Top Selling Products</h6>
-                <a href="seller_products.php" class="btn btn-outline-primary btn-sm">View All</a>
-            </div>
-            <div class="card-body">
-                <?php if (empty($top_products)): ?>
-                    <div class="text-center text-muted">
-                        <i class="bi bi-box-seam display-1"></i>
-                        <p>No products yet</p>
-                        <a href="add_product.php" class="btn btn-primary btn-sm">Add Product</a>
+        <!-- Top Selling Products -->
+        <div class="col-lg-6">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold mb-0">
+                            <i class="bi bi-trophy me-2 text-primary"></i>Top Selling Products
+                        </h6>
+                        <a href="seller_products.php" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-eye me-1"></i>View All
+                        </a>
                     </div>
-                <?php else: ?>
-                    <?php foreach ($top_products as $index => $product): ?>
-                        <div class="d-flex align-items-center mb-3 <?php echo $index < count($top_products) - 1 ? 'border-bottom pb-3' : ''; ?>">
-                            <div class="me-3">
-                                <img src="<?php echo displayImage($product['product_image']); ?>" 
-                                     class="rounded" style="width: 50px; height: 50px; object-fit: cover;" 
-                                     alt="Product">
+                </div>
+                <div class="p-0">
+                    <?php if (empty($top_products)): ?>
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <i class="bi bi-box-seam"></i>
                             </div>
-                            <div class="flex-grow-1">
-                                <h6 class="mb-1"><?php echo htmlspecialchars($product['p_name']); ?></h6>
-                                <div class="d-flex justify-content-between">
-                                    <small class="text-muted">
-                                        <?php echo $product['units_sold']; ?> sold • <?php echo formatPrice($product['price']); ?>
-                                    </small>
-                                    <small class="fw-bold text-success">
-                                        <?php echo formatPrice($product['revenue']); ?>
-                                    </small>
-                                </div>
-                                <div class="progress" style="height: 4px;">
-                                    <div class="progress-bar bg-success" 
-                                         style="width: <?php echo min(100, ($product['units_sold'] / max(1, $top_products[0]['units_sold'])) * 100); ?>%"></div>
-                                </div>
-                            </div>
+                            <h6 class="fw-bold">No Products Yet</h6>
+                            <p class="text-muted mb-3">Your top-selling products will appear here</p>
+                            <a href="add_product.php" class="btn btn-primary btn-sm rounded-pill px-4">
+                                <i class="bi bi-plus-circle me-1"></i>Add Product
+                            </a>
                         </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Quick Actions -->
-<div class="row mt-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h6><i class="bi bi-lightning"></i> Quick Actions</h6>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-3 mb-3">
-                        <a href="add_product.php" class="btn btn-outline-primary w-100">
-                            <i class="bi bi-plus-circle"></i><br>
-                            Add New Product
-                        </a>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <a href="seller_orders.php" class="btn btn-outline-success w-100">
-                            <i class="bi bi-box-seam"></i><br>
-                            Manage Orders
-                        </a>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <a href="seller_products.php" class="btn btn-outline-info w-100">
-                            <i class="bi bi-grid"></i><br>
-                            View All Products
-                        </a>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <a href="create_store.php" class="btn btn-outline-secondary w-100">
-                            <i class="bi bi-shop"></i><br>
-                            Store Settings
-                        </a>
-                    </div>
+                    <?php else: ?>
+                        <?php foreach ($top_products as $index => $product): ?>
+                            <div class="product-item d-flex align-items-center">
+                                <div class="position-relative me-3">
+                                    <img src="<?php echo displayImage($product['product_image']); ?>" class="rounded shadow-sm"
+                                        style="width: 60px; height: 60px; object-fit: cover;" alt="Product">
+                                    <?php if ($index < 3): ?>
+                                        <div
+                                            class="position-absolute top-0 start-0 translate-middle rank-badge <?php echo $index === 0 ? 'bg-warning' : ($index === 1 ? 'bg-secondary' : 'bg-info'); ?>">
+                                            <?php echo $index + 1; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1 fw-bold"><?php echo htmlspecialchars($product['p_name']); ?></h6>
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <small class="text-muted">
+                                            <i class="bi bi-box-seam me-1"></i><?php echo $product['units_sold']; ?> sold •
+                                            <?php echo formatPrice($product['price']); ?>
+                                        </small>
+                                        <small class="fw-bold text-success">
+                                            <i class="bi bi-graph-up me-1"></i><?php echo formatPrice($product['revenue']); ?>
+                                        </small>
+                                    </div>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar"
+                                            style="background: var(--gradient-primary); width: <?php echo min(100, ($product['units_sold'] / max(1, $top_products[0]['units_sold'])) * 100); ?>%;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Alerts and Notifications -->
-<?php if (($stats['low_stock_products'] ?: 0) > 0 || ($stats['pending_orders'] ?: 0) > 0): ?>
-    <div class="row mt-4">
+    <!-- Modern Quick Actions -->
+    <div class="row g-4 mt-4">
         <div class="col-12">
-            <div class="card border-warning">
-                <div class="card-header bg-warning text-dark">
-                    <h6 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Attention Required</h6>
+            <h5 class="fw-bold mb-4">
+                <i class="bi bi-lightning-charge me-2 text-primary"></i>Quick Actions
+            </h5>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <a href="add_product.php" class="quick-action-btn btn-add">
+                <div class="stat-icon mb-3" style="background: rgba(255,255,255,0.2);">
+                    <i class="bi bi-plus-circle"></i>
                 </div>
-                <div class="card-body">
-                    <ul class="mb-0">
+                <h6 class="fw-bold mb-2">Add New Product</h6>
+                <small class="opacity-90">Create a new listing</small>
+            </a>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <a href="seller_orders.php" class="quick-action-btn btn-orders">
+                <div class="stat-icon mb-3" style="background: rgba(255,255,255,0.2);">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <h6 class="fw-bold mb-2">Manage Orders</h6>
+                <small class="opacity-90"><?php echo $stats['pending_orders']; ?> pending orders</small>
+            </a>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <a href="seller_products.php" class="quick-action-btn btn-products">
+                <div class="stat-icon mb-3" style="background: rgba(255,255,255,0.2);">
+                    <i class="bi bi-grid"></i>
+                </div>
+                <h6 class="fw-bold mb-2">View Products</h6>
+                <small class="opacity-90"><?php echo $stats['total_products']; ?> products</small>
+            </a>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <a href="create_store.php" class="quick-action-btn btn-settings">
+                <div class="stat-icon mb-3" style="background: rgba(255,255,255,0.2);">
+                    <i class="bi bi-gear"></i>
+                </div>
+                <h6 class="fw-bold mb-2">Store Settings</h6>
+                <small class="opacity-90">Update store details</small>
+            </a>
+        </div>
+    </div>
+
+    <!-- Modern Alerts and Notifications -->
+    <?php if (($stats['low_stock_products'] ?: 0) > 0 || ($stats['pending_orders'] ?: 0) > 0 || ($stats['out_of_stock_products'] ?: 0) > 0): ?>
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="alert-modern p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="stat-icon me-3"
+                            style="background: var(--gradient-warning); width: 50px; height: 50px; font-size: 1.25rem;">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-1 text-warning">Attention Required</h6>
+                            <p class="mb-0 text-muted">Some items need your immediate attention</p>
+                        </div>
+                    </div>
+                    <div class="row g-3">
                         <?php if (($stats['pending_orders'] ?: 0) > 0): ?>
-                            <li>You have <strong><?php echo $stats['pending_orders']; ?></strong> orders waiting to be processed. <a href="seller_orders.php">Manage Orders</a></li>
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center p-3 bg-white rounded">
+                                    <i class="bi bi-hourglass-split text-warning me-3 fs-4"></i>
+                                    <div>
+                                        <div class="fw-bold"><?php echo $stats['pending_orders']; ?> orders processing</div>
+                                        <small class="text-muted">
+                                            <a href="seller_orders.php" class="text-decoration-none">Manage Orders →</a>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
                         <?php endif; ?>
                         <?php if (($stats['low_stock_products'] ?: 0) > 0): ?>
-                            <li>You have <strong><?php echo $stats['low_stock_products']; ?></strong> products with low stock (≤5 units). <a href="seller_products.php?stock=low">View Products</a></li>
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center p-3 bg-white rounded">
+                                    <i class="bi bi-exclamation-triangle text-warning me-3 fs-4"></i>
+                                    <div>
+                                        <div class="fw-bold"><?php echo $stats['low_stock_products']; ?> low stock items</div>
+                                        <small class="text-muted">
+                                            <a href="seller_products.php?stock=low" class="text-decoration-none">View Products
+                                                →</a>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
                         <?php endif; ?>
                         <?php if (($stats['out_of_stock_products'] ?: 0) > 0): ?>
-                            <li>You have <strong><?php echo $stats['out_of_stock_products']; ?></strong> products out of stock. <a href="seller_products.php?stock=out">View Products</a></li>
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center p-3 bg-white rounded">
+                                    <i class="bi bi-x-circle text-danger me-3 fs-4"></i>
+                                    <div>
+                                        <div class="fw-bold"><?php echo $stats['out_of_stock_products']; ?> out of stock</div>
+                                        <small class="text-muted">
+                                            <a href="seller_products.php?stock=out" class="text-decoration-none">Restock Now
+                                                →</a>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
                         <?php endif; ?>
-                    </ul>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-<?php endif; ?>
-
-<?php include 'footer.php'; ?>
+    <?php endif; ?>
+</div><?php include 'footer.php'; ?>
