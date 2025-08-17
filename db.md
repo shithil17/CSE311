@@ -12,7 +12,16 @@ CREATE TABLE USERS (
     country VARCHAR(50),
     city VARCHAR(50),
     postal_code VARCHAR(20),
-    profile_picture VARCHAR(255)
+    profile_picture VARCHAR(255),
+    password VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE ADMIN (
+    user_id VARCHAR(50) PRIMARY KEY,
+    admin_level ENUM('super_admin','admin') DEFAULT 'admin',
+    FOREIGN KEY (user_id) REFERENCES USERS(user_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
 );
 
 CREATE TABLE CUSTOMER (
@@ -26,18 +35,24 @@ CREATE TABLE CUSTOMER (
 CREATE TABLE SELLER (
     user_id VARCHAR(50) PRIMARY KEY,
     company_name VARCHAR(100),
+    is_approved TINYINT(1) DEFAULT 0,
+    approved_by VARCHAR(50),
     FOREIGN KEY (user_id) REFERENCES USERS(user_id)
         ON DELETE CASCADE
-        ON UPDATE CASCADE
+        ON UPDATE CASCADE,
+    FOREIGN KEY (approved_by) REFERENCES ADMIN(user_id)
 );
 
 CREATE TABLE STORE (
     store_id VARCHAR(50) PRIMARY KEY,
     seller_id VARCHAR(50) NOT NULL,
     store_name VARCHAR(100) NOT NULL,
+    is_approved TINYINT(1) DEFAULT 0,
+    approved_by VARCHAR(50),
     FOREIGN KEY (seller_id) REFERENCES SELLER(user_id)
         ON DELETE CASCADE
-        ON UPDATE CASCADE
+        ON UPDATE CASCADE,
+    FOREIGN KEY (approved_by) REFERENCES ADMIN(user_id)
 );
 
 CREATE TABLE PRODUCT (
@@ -57,8 +72,8 @@ CREATE TABLE PRODUCT (
 CREATE TABLE `ORDER` (
     order_id VARCHAR(50) PRIMARY KEY,
     cust_id VARCHAR(50) NOT NULL,
-    status ENUM('incart', 'processing', 'shipped', 'delivered') NOT NULL,
-    total_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    status ENUM('incart','processing','shipped','delivered') NOT NULL,
+    total_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     last_updated DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (cust_id) REFERENCES CUSTOMER(user_id)
@@ -85,7 +100,11 @@ CREATE TABLE WAREHOUSES (
     phone VARCHAR(20),
     country VARCHAR(50),
     city VARCHAR(50),
-    postal_code VARCHAR(20)
+    postal_code VARCHAR(20),
+    area VARCHAR(50),
+    is_approved TINYINT(1) DEFAULT 0,
+    approved_by VARCHAR(50),
+    FOREIGN KEY (approved_by) REFERENCES ADMIN(user_id)
 );
 
 CREATE TABLE STORE_WAREHOUSE (
